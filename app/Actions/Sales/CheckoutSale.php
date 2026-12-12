@@ -55,6 +55,8 @@ class CheckoutSale
         ?string $customerName = null,
         ?string $customerPhone = null,
         array $delivery = [],
+        bool $sendSms = false,
+        ?string $smsPhone = null,
     ): array {
         $items = $this->mergeDuplicateLines($items);
 
@@ -389,8 +391,8 @@ class CheckoutSale
         }, attempts: 5);
 
         // The sale is already done, so a problem with the SMS must not look like a failed sale.
-        if ($sale instanceof Sale) {
-            rescue(fn () => $this->sms->saleReceipt($sale));
+        if ($sale instanceof Sale && $sendSms) {
+            rescue(fn () => $this->sms->saleReceipt($sale, $smsPhone));
         }
 
         return $receipt;

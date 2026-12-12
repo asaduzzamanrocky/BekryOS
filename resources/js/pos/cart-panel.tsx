@@ -102,6 +102,7 @@ function CheckoutForm({
     const [reference, setReference] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [customerName, setCustomerName] = useState('');
+    const [sendSms, setSendSms] = useState(false);
     const [methodValue, setMethodValue] = useState(
         catalog.payment_methods[0]?.value,
     );
@@ -128,6 +129,7 @@ function CheckoutForm({
         !overLimit &&
         method !== undefined &&
         (!isCash || (cash !== null && cash >= total)) &&
+        (!sendSms || toAsciiDigits(customerPhone).trim() !== '') &&
         (!method.is_wallet || reference.trim() !== '');
 
     async function pay() {
@@ -147,6 +149,10 @@ function CheckoutForm({
                 discount_paisa: discount,
                 customer_phone: toAsciiDigits(customerPhone).trim() || null,
                 customer_name: customerName.trim() || null,
+                send_sms: sendSms,
+                sms_phone: sendSms
+                    ? toAsciiDigits(customerPhone).trim() || null
+                    : null,
                 payment_method: method.value,
                 ...(isCash
                     ? { cash_tendered_paisa: cash }
@@ -349,24 +355,35 @@ function CheckoutForm({
             {catalog.sms_receipts && (
                 <fieldset className="space-y-2">
                     <legend className="sr-only">{t('SMS receipt')}</legend>
-                    <div className="flex items-center gap-3">
-                        <Label htmlFor="customer-phone" className="mr-auto">
-                            {t('SMS receipt to')}
-                        </Label>
-                        <Input
-                            id="customer-phone"
-                            type="tel"
-                            autoComplete="off"
-                            placeholder="01XXXXXXXXX"
-                            maxLength={30}
-                            value={customerPhone}
-                            onChange={(event) =>
-                                setCustomerPhone(event.target.value)
-                            }
-                            className="h-12 w-44"
+                    <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3">
+                        <input
+                            type="checkbox"
+                            checked={sendSms}
+                            onChange={(event) => setSendSms(event.target.checked)}
+                            className="size-5 accent-primary"
                         />
-                    </div>
-                    {customerPhone.trim() !== '' && (
+                        <span className="font-medium">{t('Send SMS receipt')}</span>
+                    </label>
+                    {sendSms && (
+                        <div className="flex items-center gap-3">
+                            <Label htmlFor="customer-phone" className="mr-auto">
+                                {t('SMS receipt to')}
+                            </Label>
+                            <Input
+                                id="customer-phone"
+                                type="tel"
+                                autoComplete="off"
+                                placeholder="01XXXXXXXXX"
+                                maxLength={30}
+                                value={customerPhone}
+                                onChange={(event) =>
+                                    setCustomerPhone(event.target.value)
+                                }
+                                className="h-12 w-44"
+                            />
+                        </div>
+                    )}
+                    {sendSms && customerPhone.trim() !== '' && (
                         <div className="flex items-center gap-3">
                             <Label htmlFor="customer-name" className="mr-auto">
                                 {t('Name (optional)')}

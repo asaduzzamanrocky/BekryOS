@@ -40,6 +40,8 @@ class CheckoutController extends Controller
             'delivery_time_slot' => ['nullable', 'string', 'max:100'],
             'delivery_note' => ['nullable', 'string', 'max:500'],
             'payment_mode' => ['sometimes', Rule::in(['paid', 'cod'])],
+            'send_sms' => ['sometimes', 'boolean'],
+            'sms_phone' => ['nullable', 'string', 'max:30', new Phone],
         ], [
             'payment_reference.required' => __('Enter the TrxID from the customer’s payment.'),
         ]);
@@ -63,6 +65,8 @@ class CheckoutController extends Controller
                 'note' => $validated['delivery_note'] ?? null,
                 'payment_mode' => $validated['payment_mode'] ?? 'paid',
             ],
+            (bool) ($validated['send_sms'] ?? true),
+            PhoneNumber::normalize($validated['sms_phone'] ?? null),
         );
 
         return response()->json($receipt, JsonResponse::HTTP_CREATED);
