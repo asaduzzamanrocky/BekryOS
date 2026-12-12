@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class TenantSetting extends Model
 {
-    use BelongsToTenant;
+    use AuditsChanges, BelongsToTenant;
 
     protected $fillable = [
         'phone',
@@ -53,5 +54,10 @@ class TenantSetting extends Model
     public function faviconUrl(): ?string
     {
         return $this->favicon_path === null ? null : Storage::disk('public')->url($this->favicon_path);
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'Business';
     }
 }

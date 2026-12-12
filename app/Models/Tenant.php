@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AuditsChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class Tenant extends Model
 {
+    use AuditsChanges;
+
     protected $fillable = [
         'name',
         'currency_code',
@@ -40,5 +43,10 @@ class Tenant extends Model
         return $this->belongsToMany(User::class, 'tenant_users')
             ->withPivot('role', 'is_active')
             ->withTimestamps();
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'Business';
     }
 }

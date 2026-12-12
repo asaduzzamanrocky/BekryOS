@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
+import { SettingsCard } from '@/components/settings/settings-card';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -21,13 +21,11 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title={t('Delete account')}
-                description={t('Delete your account and all of its resources')}
-            />
-            <div className="space-y-4 rounded-lg border border-destructive/30 bg-card p-4">
+        <SettingsCard
+            title={t('Delete account')}
+            description={t('Delete your account and all of its resources')}
+        >
+            <div className="space-y-4 p-5 sm:p-6">
                 <div className="relative space-y-0.5 text-destructive">
                     <p className="font-medium">{t('Warning')}</p>
                     <p className="text-sm">
@@ -117,6 +115,6 @@ export default function DeleteUser() {
                     </DialogContent>
                 </Dialog>
             </div>
-        </div>
+        </SettingsCard>
     );
 }

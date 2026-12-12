@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SmsDriver;
 use App\Enums\SmsTemplate;
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasCredentials;
 use Carbon\CarbonImmutable;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class SmsSetting extends Model
 {
-    use BelongsToTenant, HasCredentials;
+    use AuditsChanges, BelongsToTenant, HasCredentials;
 
     protected $fillable = ['is_enabled', 'driver', 'sender_id', 'language', 'owner_phone', 'summary_time', 'templates'];
 
@@ -59,5 +60,10 @@ class SmsSetting extends Model
     public function sends(SmsTemplate $template): bool
     {
         return $this->is_enabled && $this->template($template)['enabled'];
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'SMS';
     }
 }

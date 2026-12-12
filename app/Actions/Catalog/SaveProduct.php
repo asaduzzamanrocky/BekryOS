@@ -2,13 +2,18 @@
 
 namespace App\Actions\Catalog;
 
+use App\Enums\AuditAction;
 use App\Models\Product;
 use App\Models\ProductBranchPrice;
+use App\Services\Audit;
 use App\Services\TenantContext;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 class SaveProduct
 {
+    public function __construct(private readonly Audit $audit) {}
+
     /**
      * @param  array{category_id: int, sku: string, name: string, image_url: string|null, is_active: bool, prices: array<int, string|null>}  $data
      */
@@ -27,6 +32,13 @@ class SaveProduct
 
             foreach ($data['prices'] as $branchId => $price) {
                 $key = ['branch_id' => $branchId, 'product_id' => $product->getKey()];
+
+                $old = ProductBranchPrice::query()->where($key)->value('price');
+                $new = $price === null ? null : Money::fromPaisa(Money::toPaisa($price));
+
+                if ($old !== $new) {
+                    $this->audit->record(AuditAction::PriceChanged, $product->name, ['price' => [$old, $new]], $branchId);
+                }
 
                 if ($price === null) {
                     ProductBranchPrice::query()->where($key)->delete();

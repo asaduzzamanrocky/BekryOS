@@ -2,9 +2,11 @@
 
 namespace App\Actions\Cash;
 
+use App\Enums\AuditAction;
 use App\Enums\CashMovementType;
 use App\Models\CashShift;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\ShiftTotals;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class CloseShift
 {
-    public function __construct(private ShiftTotals $totals) {}
+    public function __construct(private ShiftTotals $totals, private Audit $audit) {}
 
     public function handle(CashShift $shift, User $user, int $countedPaisa, ?string $notes): CashShift
     {
@@ -54,6 +56,12 @@ class CloseShift
                 'open_register_id' => null,
                 'open_user_id' => null,
             ])->save();
+
+            $this->audit->record(AuditAction::ShiftClosed, "{$shift->register->name}, {$shift->opener->name}", [
+                'expected_cash' => [null, Money::fromPaisa($expected)],
+                'counted_cash' => [null, Money::fromPaisa($countedPaisa)],
+                'difference' => [null, Money::fromPaisa($difference)],
+            ], $shift->branch_id, $user);
 
             return $shift;
         });

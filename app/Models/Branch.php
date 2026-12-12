@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class Branch extends Model
 {
-    use BelongsToTenant;
+    use AuditsChanges, BelongsToTenant;
 
     protected $fillable = [
         'tenant_id',
@@ -69,5 +70,15 @@ class Branch extends Model
         return $this->belongsToMany(User::class, 'user_branch_access')
             ->withPivot('tenant_id')
             ->withTimestamps();
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'Branch: '.$this->name;
+    }
+
+    protected function auditsAsList(): bool
+    {
+        return true;
     }
 }

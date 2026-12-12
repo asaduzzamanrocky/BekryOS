@@ -2,21 +2,27 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
 use App\Enums\SmsDriver;
 use App\Enums\SmsTemplate;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\DeliveryPartner;
 use App\Models\SmsLog;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantContext;
+use App\Support\AuditPresenter;
 use App\Support\Display;
+use Carbon\CarbonImmutable;
 use DateTimeZone;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +40,7 @@ class SettingsController extends Controller
         'delivery' => 'manage-branches',
         'sms' => 'manage-business',
         'staff' => 'manage-business',
+        'audit' => 'manage-business',
         'preferences' => null,
     ];
 
@@ -67,6 +74,7 @@ class SettingsController extends Controller
                 'delivery' => $this->delivery($user, $context->tenantOrFail()),
                 'sms' => $this->sms($context->tenantOrFail()),
                 'staff' => $this->staff($user, $context->tenantOrFail()),
+                'audit' => $this->audit($request, $context->tenantOrFail()),
                 // Only people who may approve things need a PIN.
                 'preferences' => ['has_approval_pin' => $user->can('manage-branches')
                     ? $this->hasApprovalPin($user, $context->tenantOrFail())
@@ -224,6 +232,42 @@ class SettingsController extends Controller
                     'label' => __($log->template?->text() ?? 'Test SMS'),
                     'sent_at' => $display->dateTime($log->created_at, $tenant->timezone),
                 ]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function audit(Request $request, Tenant $tenant): array
+    {
+        $filters = $request->validate([
+            'user' => ['nullable', 'integer'],
+            'branch' => ['nullable', 'integer'],
+            'group' => ['nullable', Rule::in(array_keys(AuditAction::GROUPS))],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $presenter = new AuditPresenter(Display::current(), $tenant->currency_code, $tenant->timezone);
+
+        return [
+            'filters' => (object) array_filter($filters, filled(...)),
+            'users' => AuditLog::query()->whereNotNull('user_id')
+                ->selectRaw('user_id as id, max(user_name) as name')
+                ->groupBy('user_id')->orderBy('name')->toBase()->get(),
+            'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
+            'groups' => array_map(
+                fn (string $group, string $text): array => ['id' => $group, 'name' => __($text)],
+                array_keys(AuditAction::GROUPS), AuditAction::GROUPS,
+            ),
+            'logs' => AuditLog::query()->with('branch')
+                ->when($filters['user'] ?? null, fn (Builder $query, $id) => $query->where('user_id', $id))
+                ->when($filters['branch'] ?? null, fn (Builder $query, $id) => $query->where('branch_id', $id))
+                ->when($filters['group'] ?? null, fn (Builder $query, $group) => $query->whereIn('action', AuditAction::inGroup($group)))
+                ->when($filters['from'] ?? null, fn (Builder $query, $day) => $query
+                    ->where('created_at', '>=', CarbonImmutable::parse($day, $tenant->timezone)->startOfDay()->utc()))
+                ->when($filters['to'] ?? null, fn (Builder $query, $day) => $query
+                    ->where('created_at', '<=', CarbonImmutable::parse($day, $tenant->timezone)->endOfDay()->utc()))
+                ->latest('id')
+                ->paginate(20)->withQueryString()
+                ->through($presenter->row(...)),
         ];
     }
 

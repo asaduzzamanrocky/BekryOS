@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class CashRegister extends Model
 {
-    use BelongsToTenant;
+    use AuditsChanges, BelongsToTenant;
 
     protected $fillable = ['branch_id', 'name', 'is_active'];
 
@@ -30,5 +31,15 @@ class CashRegister extends Model
     public function openShift(): HasOne
     {
         return $this->hasOne(CashShift::class, 'open_register_id');
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'Register: '.$this->name;
+    }
+
+    protected function auditsAsList(): bool
+    {
+        return true;
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AuditAction;
 use App\Enums\CashMovementType;
 use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
@@ -8,6 +9,7 @@ use App\Enums\SmsTemplate;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\TenantContext;
+use App\Support\AuditPresenter;
 use App\Support\Display;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -149,9 +151,15 @@ it('has a Bangla translation for every text in the code', function () {
         }
     }
 
-    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases(), ...SmsDriver::cases(), ...SmsTemplate::cases()] as $case) {
+    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases(), ...SmsDriver::cases(), ...SmsTemplate::cases(), ...AuditAction::cases()] as $case) {
         if (! isset($translations[$case->text()])) {
             $missing[] = $case->text();
+        }
+    }
+
+    foreach ([...AuditAction::GROUPS, ...AuditPresenter::FIELDS, ...AuditPresenter::SUBJECTS] as $text) {
+        if (! isset($translations[$text])) {
+            $missing[] = $text;
         }
     }
 

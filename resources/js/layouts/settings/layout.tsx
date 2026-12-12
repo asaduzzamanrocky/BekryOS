@@ -3,6 +3,7 @@ import {
     Banknote,
     Building2,
     Calculator,
+    History,
     MessageSquare,
     Percent,
     Printer,
@@ -90,6 +91,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             href: '/settings?tab=staff',
             label: t('Staff'),
             icon: Users,
+            visible: can.manageBusiness,
+        },
+        {
+            href: '/settings?tab=audit',
+            label: t('Activity log'),
+            icon: History,
             visible: can.manageBusiness,
         },
         {

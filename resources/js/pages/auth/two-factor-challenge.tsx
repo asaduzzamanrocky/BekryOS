@@ -59,6 +59,13 @@ export default function TwoFactorChallenge() {
                     {...store.form()}
                     className="space-y-4"
                     resetOnError
+                    onError={() => {
+                        setCode('');
+                        // The field is disabled until the request has finished.
+                        setTimeout(() =>
+                            document.getElementById('code')?.focus(),
+                        );
+                    }}
                     resetOnSuccess={!showRecoveryInput}
                 >
                     {({ errors, processing, clearErrors }) => (
@@ -66,6 +73,7 @@ export default function TwoFactorChallenge() {
                             {showRecoveryInput ? (
                                 <>
                                     <Input
+                                        id="code"
                                         name="recovery_code"
                                         type="text"
                                         placeholder={t('Enter recovery code')}
@@ -80,6 +88,7 @@ export default function TwoFactorChallenge() {
                                 <div className="flex flex-col items-center justify-center space-y-3 text-center">
                                     <div className="flex w-full items-center justify-center">
                                         <InputOTP
+                                            id="code"
                                             name="code"
                                             maxLength={OTP_MAX_LENGTH}
                                             value={code}

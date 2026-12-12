@@ -1,6 +1,5 @@
 import { usePage } from '@inertiajs/react';
 import { Store } from 'lucide-react';
-import { useEffect } from 'react';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { HeaderControls } from '@/components/header-controls';
@@ -12,6 +11,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { UserMenu } from '@/components/user-menu';
+import { useShortcut } from '@/hooks/use-shortcut';
 import { t } from '@/lib/i18n';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -50,22 +50,7 @@ export function AppSidebarHeader({
 
 /** The POS is a separate page, so this is a normal link. */
 function PosButton() {
-    useEffect(() => {
-        function onKeyDown(event: KeyboardEvent) {
-            // An open form could have unsaved work in it.
-            if (
-                event.key === 'F2' &&
-                !document.querySelector('[role=dialog], [role=alertdialog]')
-            ) {
-                event.preventDefault();
-                window.location.assign('/pos');
-            }
-        }
-
-        window.addEventListener('keydown', onKeyDown);
-
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, []);
+    useShortcut('F2', () => window.location.assign('/pos'));
 
     return (
         <Tooltip>

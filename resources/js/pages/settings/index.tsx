@@ -1,4 +1,6 @@
 import { Head } from '@inertiajs/react';
+import { AuditTab } from '@/components/settings/audit-tab';
+import type { AuditData } from '@/components/settings/audit-tab';
 import { BranchesTab } from '@/components/settings/branches-tab';
 import type { BranchesData } from '@/components/settings/branches-tab';
 import { BusinessTab } from '@/components/settings/business-tab';
@@ -31,6 +33,7 @@ type Props =
     | { tab: 'delivery'; data: DeliveryData }
     | { tab: 'sms'; data: SmsData }
     | { tab: 'staff'; data: StaffData }
+    | { tab: 'audit'; data: AuditData }
     | { tab: 'preferences'; data: PreferencesData };
 
 export default function Settings(props: Props) {
@@ -62,6 +65,8 @@ function Tab({ tab, data }: Props) {
             return <SmsTab data={data} />;
         case 'staff':
             return <StaffTab data={data} />;
+        case 'audit':
+            return <AuditTab data={data} />;
         case 'preferences':
             return <PreferencesTab data={data} />;
     }

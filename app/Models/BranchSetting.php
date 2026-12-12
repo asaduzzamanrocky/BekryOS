@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PaymentMethod;
+use App\Models\Concerns\AuditsChanges;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class BranchSetting extends Model
 {
-    use BelongsToTenant;
+    use AuditsChanges, BelongsToTenant;
 
     public const PAPER_WIDTHS = [80, 58];
 
@@ -86,5 +87,10 @@ class BranchSetting extends Model
     public function accepts(PaymentMethod $method): bool
     {
         return $this->paymentMethodOptions()[$method->value]['enabled'];
+    }
+
+    protected function auditSubject(): string
+    {
+        return 'Branch';
     }
 }

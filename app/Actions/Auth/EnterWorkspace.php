@@ -2,9 +2,11 @@
 
 namespace App\Actions\Auth;
 
+use App\Enums\AuditAction;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\LoginWorkspaces;
 use App\Services\TenantContext;
 use Illuminate\Http\Request;
@@ -24,6 +26,7 @@ class EnterWorkspace
     public function __construct(
         private TenantContext $context,
         private LoginWorkspaces $workspaces,
+        private Audit $audit,
     ) {}
 
     /**
@@ -102,6 +105,8 @@ class EnterWorkspace
     {
         $request->session()->forget('url.intended');
         $this->activate($request, $tenant, $branch);
+        $this->context->set($tenant, $branch);
+        $this->audit->record(AuditAction::SignedIn, branchId: $branch?->id, by: $user);
 
         return $user->roleIn($tenant) === 'cashier'
             ? route('pos', absolute: false)

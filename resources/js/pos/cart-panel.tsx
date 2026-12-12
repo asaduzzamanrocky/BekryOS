@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useShortcut } from '@/hooks/use-shortcut';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, formatMoney, t, toAsciiDigits } from '@/lib/i18n';
 import { usePosCart } from '@/pos/cart-store';
@@ -170,6 +171,15 @@ function CheckoutForm({
             setProcessing(false);
         }
     }
+
+    useShortcut('F9', () => {
+        // The usual thing that is still missing is the cash.
+        if (isCash && (cash === null || cash < total || cashInput === '')) {
+            document.getElementById('cash-tendered')?.focus();
+        } else {
+            void pay();
+        }
+    });
 
     return (
         <form
@@ -386,10 +396,14 @@ function CheckoutForm({
             <Button
                 type="submit"
                 disabled={!canPay}
+                aria-keyshortcuts="F9"
                 className="min-h-14 w-full text-base"
             >
                 {processing && <Spinner />}
                 {t('Pay')}
+                <kbd className="font-sans text-xs font-normal opacity-80 max-lg:hidden">
+                    F9
+                </kbd>
             </Button>
         </form>
     );

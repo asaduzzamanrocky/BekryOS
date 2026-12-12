@@ -5,14 +5,12 @@ import { CashDifference } from '@/components/cash/cash-field';
 import { CloseShiftModal } from '@/components/cash/close-shift-modal';
 import { ShiftDetailsModal } from '@/components/cash/shift-details-modal';
 import { EmptyState } from '@/components/empty-state';
-import { NativeSelect } from '@/components/native-select';
+import { FilterDate, FilterSelect } from '@/components/filters';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useRecordDialog } from '@/hooks/use-record-dialog';
 import { t } from '@/lib/i18n';
 
@@ -243,65 +241,6 @@ export default function CashShiftsIndex({
                 />
             )}
         </>
-    );
-}
-
-function FilterSelect({
-    id,
-    label,
-    all,
-    value,
-    options,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    all: string;
-    value?: string | number;
-    options: { id: string | number; name: string }[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className="min-w-0 space-y-1 sm:w-44">
-            <Label htmlFor={id}>{label}</Label>
-            <NativeSelect
-                id={id}
-                value={value ?? ''}
-                onChange={(event) => onChange(event.target.value)}
-            >
-                <option value="">{all}</option>
-                {options.map((option) => (
-                    <option key={option.id} value={option.id}>
-                        {option.name}
-                    </option>
-                ))}
-            </NativeSelect>
-        </div>
-    );
-}
-
-function FilterDate({
-    id,
-    label,
-    value,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    value?: string | number;
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className="min-w-0 space-y-1 sm:w-40">
-            <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                type="date"
-                value={value ?? ''}
-                onChange={(event) => onChange(event.target.value)}
-                className="bg-card"
-            />
-        </div>
     );
 }
 

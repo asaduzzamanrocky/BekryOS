@@ -1,7 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
+import { SettingsCard } from '@/components/settings/settings-card';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -29,15 +29,12 @@ export default function Security(props: Props) {
 
             <h1 className="sr-only">{t('Security settings')}</h1>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title={t('Update password')}
-                    description={t(
-                        'Ensure your account is using a long, random password to stay secure',
-                    )}
-                />
-
+            <SettingsCard
+                title={t('Update password')}
+                description={t(
+                    'Ensure your account is using a long, random password to stay secure',
+                )}
+            >
                 <Form
                     {...SecurityController.update.form()}
                     options={{
@@ -58,7 +55,7 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
+                    className="space-y-6 p-5 sm:p-6"
                 >
                     {({ errors, processing }) => (
                         <>
@@ -127,7 +124,7 @@ export default function Security(props: Props) {
                         </>
                     )}
                 </Form>
-            </div>
+            </SettingsCard>
 
             <ManageTwoFactor
                 canManageTwoFactor={props.canManageTwoFactor}

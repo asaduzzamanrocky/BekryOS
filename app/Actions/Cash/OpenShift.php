@@ -2,10 +2,12 @@
 
 namespace App\Actions\Cash;
 
+use App\Enums\AuditAction;
 use App\Enums\CashMovementType;
 use App\Models\CashRegister;
 use App\Models\CashShift;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\TenantContext;
 use App\Support\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -14,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class OpenShift
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(private TenantContext $context, private Audit $audit) {}
 
     public function handle(User $user, int $registerId, int $openingPaisa, ?string $notes = null): CashShift
     {
@@ -47,6 +49,10 @@ class OpenShift
                     'amount' => Money::fromPaisa($openingPaisa),
                     'created_by' => $user->getKey(),
                 ]);
+
+                $this->audit->record(AuditAction::ShiftOpened, $register->name, [
+                    'opening_cash' => [null, Money::fromPaisa($openingPaisa)],
+                ], $branch->id, $user);
 
                 return $shift;
             });

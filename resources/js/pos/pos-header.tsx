@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { HttpError, requestJson } from '@/lib/http';
 import { t } from '@/lib/i18n';
 import { posConfig } from '@/pos/config';
+import { ShortcutsHelp } from '@/pos/shortcuts-help';
 import type { PosCatalog } from '@/pos/types';
 
 /** Cashiers have no office pages to go back to, so for them leaving is signing out. */
@@ -53,6 +54,7 @@ export function PosHeader({
                 </div>
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
+                <ShortcutsHelp />
                 <HeaderControls />
                 <p className="flex min-h-12 items-center gap-2 rounded-xl bg-muted px-4 text-sm font-medium max-lg:hidden">
                     <Store aria-hidden="true" className="size-4 text-primary" />

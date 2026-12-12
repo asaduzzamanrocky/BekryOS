@@ -1,11 +1,12 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import { configureI18n, currentLocale } from '@/lib/i18n';
+import { configureI18n, currentLocale, t } from '@/lib/i18n';
 import { configureSound } from '@/lib/sound';
 
 const appName = import.meta.env.VITE_APP_NAME || 'BakeryOS';
@@ -62,6 +63,37 @@ if (typeof window !== 'undefined') {
         if (detail.page.props.locale !== currentLocale()) {
             window.location.reload();
         }
+    });
+}
+
+// Requests that fail without a form to show it in.
+if (typeof window !== 'undefined') {
+    router.on('networkError', (event) => {
+        event.preventDefault();
+        toast.error(
+            t(
+                'Could not reach the server. Check the connection and try again.',
+            ),
+        );
+    });
+
+    router.on('httpException', (event) => {
+        // In development Inertia shows the full error instead.
+        if (import.meta.env.DEV) {
+            return;
+        }
+
+        event.preventDefault();
+        const { status } = event.detail.response;
+        toast.error(
+            status === 401 || status === 419
+                ? t('Your session expired. Reload the page and sign in again.')
+                : status === 429
+                  ? t('Too many attempts. Wait a minute and try again.')
+                  : status === 403
+                    ? t('You do not have permission to do this.')
+                    : t('Something went wrong. Please try again.'),
+        );
     });
 }
 

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Cash\CloseShift;
+use App\Enums\AuditAction;
 use App\Models\Branch;
 use App\Models\CashMovement;
 use App\Models\CashShift;
+use App\Services\Audit;
 use App\Services\ShiftTotals;
 use App\Services\TenantContext;
 use App\Support\Display;
@@ -109,13 +111,16 @@ class CashShiftController extends Controller
         ]);
     }
 
-    public function approve(Request $request, CashShift $shift): HttpResponse
+    public function approve(Request $request, CashShift $shift, Audit $audit): HttpResponse
     {
         if (! $this->needsReview($shift)) {
             throw ValidationException::withMessages(['shift' => __('This shift does not need approval.')]);
         }
 
         $shift->fill(['approved_by' => $request->user()->id, 'approved_at' => now()])->save();
+        $audit->record(AuditAction::ShiftApproved, "{$shift->register->name}, {$shift->opener->name}", [
+            'difference' => [null, $shift->difference],
+        ], $shift->branch_id);
 
         return response()->noContent();
     }

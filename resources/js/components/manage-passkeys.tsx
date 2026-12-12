@@ -1,7 +1,8 @@
 import { router } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
-import Heading from '@/components/heading';
+import { SettingsCard } from '@/components/settings/settings-card';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
 import type { Passkey } from '@/types/auth';
@@ -32,11 +33,13 @@ export default function ManagePasskeys(props: Props) {
     const handleDelete = (id: number, onError: () => void) => {
         router.delete(destroy.url(id), {
             preserveScroll: true,
+            onSuccess: () => toast.success(t('Passkey removed')),
             onError,
         });
     };
 
     const handleRegisterSuccess = () => {
+        toast.success(t('Passkey added'));
         router.reload();
     };
 
@@ -45,28 +48,27 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title={t('Passkeys')}
-                description={t('Manage your passkeys for passwordless sign-in')}
-            />
+        <SettingsCard
+            title={t('Passkeys')}
+            description={t('Manage your passkeys for passwordless sign-in')}
+        >
+            <div className="space-y-6 p-5 sm:p-6">
+                <div className="overflow-hidden rounded-lg border border-border">
+                    {passkeys.length > 0 ? (
+                        passkeys.map((passkey) => (
+                            <PasskeyItem
+                                key={passkey.id}
+                                passkey={passkey}
+                                onDelete={handleDelete}
+                            />
+                        ))
+                    ) : (
+                        <EmptyState />
+                    )}
+                </div>
 
-            <div className="overflow-hidden rounded-lg border border-border">
-                {passkeys.length > 0 ? (
-                    passkeys.map((passkey) => (
-                        <PasskeyItem
-                            key={passkey.id}
-                            passkey={passkey}
-                            onDelete={handleDelete}
-                        />
-                    ))
-                ) : (
-                    <EmptyState />
-                )}
+                <PasskeyRegistration onSuccess={handleRegisterSuccess} />
             </div>
-
-            <PasskeyRegistration onSuccess={handleRegisterSuccess} />
-        </div>
+        </SettingsCard>
     );
 }

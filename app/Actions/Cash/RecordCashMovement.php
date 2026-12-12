@@ -2,10 +2,12 @@
 
 namespace App\Actions\Cash;
 
+use App\Enums\AuditAction;
 use App\Enums\CashMovementType;
 use App\Models\CashMovement;
 use App\Models\CashShift;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\ShiftTotals;
 use App\Services\TenantContext;
 use App\Support\Display;
@@ -20,6 +22,7 @@ class RecordCashMovement
         private TenantContext $context,
         private ShiftTotals $totals,
         private ApproveWithPin $approve,
+        private Audit $audit,
     ) {}
 
     public function handle(
@@ -48,7 +51,7 @@ class RecordCashMovement
                 ])]);
             }
 
-            return $shift->movements()->create([
+            $movement = $shift->movements()->create([
                 'branch_id' => $shift->branch_id,
                 'type' => $type,
                 'amount' => Money::fromPaisa($amountPaisa),
@@ -56,6 +59,15 @@ class RecordCashMovement
                 'created_by' => $user->getKey(),
                 'approved_by' => $approver?->getKey(),
             ]);
+            $this->audit->record(
+                $type === CashMovementType::CashOut ? AuditAction::CashOut : AuditAction::CashIn,
+                $reason,
+                ['amount' => [null, $movement->amount], 'approved_by' => [null, $approver?->name]],
+                $shift->branch_id,
+                $user,
+            );
+
+            return $movement;
         });
     }
 
