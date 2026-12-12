@@ -9,6 +9,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 
 type ConfirmDialogProps = {
@@ -27,7 +28,7 @@ export function ConfirmDialog({
     title,
     description,
     confirmLabel,
-    cancelLabel = 'Cancel',
+    cancelLabel = t('Cancel'),
     processing = false,
     onConfirm,
     onClose,

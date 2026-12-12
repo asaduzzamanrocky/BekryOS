@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store, update } from '@/routes/products';
 import type { PriceBranch, Product } from '@/types';
+import { t } from '@/lib/i18n';
 
 type Props = {
     open: boolean;
@@ -59,13 +60,17 @@ export function ProductFormModal({
     return (
         <FormModal
             open={open}
-            title={product ? 'Edit product' : 'Add product'}
+            title={product ? t('Edit product') : t('Add product')}
             description={
                 allBranches
-                    ? 'Set a price for each shop. Leave a price empty if the product is not sold there.'
-                    : `The price applies to ${priceBranches[0]?.name}.`
+                    ? t(
+                          'Set a price for each shop. Leave a price empty if the product is not sold there.',
+                      )
+                    : t('The price applies to :branch.', {
+                          branch: priceBranches[0]?.name ?? '',
+                      })
             }
-            submitLabel={product ? 'Save changes' : 'Add product'}
+            submitLabel={product ? t('Save changes') : t('Add product')}
             isDirty={form.isDirty}
             processing={form.processing}
             onSubmit={submit}
@@ -74,7 +79,7 @@ export function ProductFormModal({
             <div className="grid gap-5 sm:grid-cols-2">
                 <FormField
                     id="product-name"
-                    label="Product name"
+                    label={t('Product name')}
                     error={errors.name}
                     className="sm:col-span-2"
                 >
@@ -91,7 +96,7 @@ export function ProductFormModal({
                     )}
                 </FormField>
 
-                <FormField id="product-sku" label="SKU" error={errors.sku}>
+                <FormField id="product-sku" label={t('SKU')} error={errors.sku}>
                     {(field) => (
                         <Input
                             {...field}
@@ -107,7 +112,7 @@ export function ProductFormModal({
 
                 <FormField
                     id="product-category"
-                    label="Category"
+                    label={t('Category')}
                     error={errors.category_id}
                 >
                     {(field) => (
@@ -121,8 +126,8 @@ export function ProductFormModal({
                         >
                             <option value="" disabled>
                                 {categories.length === 0
-                                    ? 'Add a category first'
-                                    : 'Choose a category'}
+                                    ? t('Add a category first')
+                                    : t('Choose a category')}
                             </option>
                             {categories.map((category) => (
                                 <option key={category.id} value={category.id}>
@@ -139,8 +144,11 @@ export function ProductFormModal({
                         id={`product-price-${branch.id}`}
                         label={
                             allBranches
-                                ? `${branch.name} price (${currency})`
-                                : `Price (${currency})`
+                                ? t(':branch price (:currency)', {
+                                      branch: branch.name,
+                                      currency,
+                                  })
+                                : t('Price (:currency)', { currency })
                         }
                         error={
                             allBranches
@@ -173,7 +181,7 @@ export function ProductFormModal({
 
                 <FormField
                     id="product-image"
-                    label="Image URL (optional)"
+                    label={t('Image URL (optional)')}
                     error={errors.image_url}
                     className="sm:col-span-2"
                 >
@@ -200,7 +208,7 @@ export function ProductFormModal({
                             form.setData('is_active', checked === true)
                         }
                     />
-                    Active (can be sold in the POS)
+                    {t('Active (can be sold in the POS)')}
                 </Label>
             </div>
         </FormModal>

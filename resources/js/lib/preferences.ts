@@ -10,7 +10,7 @@ export type Preferences = {
 
 /** Returns whether it was saved; a failure is shown as a toast. */
 export async function savePreferences(
-    changes: Partial<Preferences> & { locale?: string },
+    changes: Partial<Preferences>,
 ): Promise<boolean> {
     try {
         await requestJson('PATCH', '/settings/preferences', changes);

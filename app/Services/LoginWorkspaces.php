@@ -38,13 +38,13 @@ class LoginWorkspaces
             ->values()
             ->map(fn (Branch $branch, int $index): array => [
                 'value' => "branch:{$branch->getKey()}",
-                'label' => 'Shop '.($index + 1),
+                'label' => __('Shop :number', ['number' => $index + 1]),
                 'name' => $branch->name,
             ])
             ->all() ?? [];
 
         return [
-            ['value' => self::ADMIN, 'label' => 'Admin', 'name' => 'All shops'],
+            ['value' => self::ADMIN, 'label' => __('Admin'), 'name' => __('All shops')],
             ...$shops,
         ];
     }
@@ -61,7 +61,7 @@ class LoginWorkspaces
             }
         }
 
-        return 'that shop';
+        return __('that shop');
     }
 
     public static function branchId(string $workspace): ?int

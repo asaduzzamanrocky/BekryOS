@@ -1,7 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { BakeryIllustration } from '@/components/bakery-illustration';
 import { BrandMark } from '@/components/brand-mark';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import type { AuthLayoutProps } from '@/types';
+import { t } from '@/lib/i18n';
 
 export default function AuthSplitLayout({
     children,
@@ -26,8 +28,9 @@ export default function AuthSplitLayout({
                 </div>
                 <BakeryIllustration className="mx-auto w-full max-w-lg" />
                 <p className="relative max-w-md text-xl leading-relaxed">
-                    Fresh from the oven, straight to the counter. Every shop,
-                    every sale, in one place.
+                    {t(
+                        'Fresh from the oven, straight to the counter. Every shop, every sale, in one place.',
+                    )}
                 </p>
             </aside>
 
@@ -53,6 +56,9 @@ export default function AuthSplitLayout({
                             </p>
                         </div>
                         {children}
+                    </div>
+                    <div className="flex justify-center">
+                        <LanguageSwitcher />
                     </div>
                 </div>
             </main>

@@ -16,7 +16,7 @@ class RememberRequestedWorkspace
     {
         $validated = $request->validate(
             ['workspace' => ['nullable', 'string', 'regex:'.LoginWorkspaces::PATTERN]],
-            ['workspace.*' => 'Choose a valid sign-in option.'],
+            ['workspace.*' => __('Choose a valid sign-in option.')],
         );
 
         $request->session()->put('login.workspace', $validated['workspace'] ?? null);

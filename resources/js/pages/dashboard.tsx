@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header';
 import { StatCard } from '@/components/stat-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
+import { displayDigits, t } from '@/lib/i18n';
 
 type DashboardProps = {
     currencyCode: string;
@@ -33,23 +34,25 @@ export default function Dashboard({
     recentSales,
 }: DashboardProps) {
     const { activeBranch } = usePage().props;
-    const scope = activeBranch?.name ?? 'all branches';
+    const scope = activeBranch?.name ?? t('all branches');
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('Dashboard')} />
             <main className="space-y-8 p-4 md:p-8">
                 <PageHeader
-                    title="Dashboard"
-                    description={`Today's activity for ${scope}.`}
+                    title={t('Dashboard')}
+                    description={t('Today’s activity for :branch.', {
+                        branch: scope,
+                    })}
                 />
 
                 <section
-                    aria-label="Today's performance"
+                    aria-label={t('Today’s performance')}
                     className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <StatCard
-                        title="Today's sales"
+                        title={t('Today’s sales')}
                         value={
                             <MoneyText
                                 amountPaisa={todaySalesPaisa}
@@ -58,24 +61,32 @@ export default function Dashboard({
                         }
                         description={
                             salesToday === 0
-                                ? 'No sales recorded today'
-                                : `Completed sales for ${scope}`
+                                ? t('No sales recorded today')
+                                : t('Completed sales for :branch', {
+                                      branch: scope,
+                                  })
                         }
                         icon={ChartNoAxesCombined}
                     />
                     <StatCard
-                        title="Sales today"
-                        value={String(salesToday)}
-                        description={`Checkout activity for ${scope}`}
+                        title={t('Sales today')}
+                        value={displayDigits(salesToday)}
+                        description={t('Checkout activity for :branch', {
+                            branch: scope,
+                        })}
                         icon={ReceiptText}
                     />
                     <StatCard
-                        title="Top products"
+                        title={t('Top products')}
                         value={topProducts[0]?.name ?? '—'}
                         description={
                             topProducts[0]
-                                ? `${topProducts[0].quantity} sold today`
-                                : 'Product activity will appear here'
+                                ? t(':count sold today', {
+                                      count: displayDigits(
+                                          topProducts[0].quantity,
+                                      ),
+                                  })
+                                : t('Product activity will appear here')
                         }
                         icon={Package}
                     />
@@ -85,22 +96,25 @@ export default function Dashboard({
                     <Card className="rounded-2xl border-border/70 shadow-sm xl:col-span-3">
                         <CardHeader>
                             <CardTitle className="text-base">
-                                Sales overview
+                                {t('Sales overview')}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             {salesToday === 0 ? (
                                 <EmptyState
-                                    title="No sales today"
-                                    description="Today's sales totals will appear after the first checkout."
+                                    title={t('No sales today')}
+                                    description={t(
+                                        'Today’s sales totals will appear after the first checkout.',
+                                    )}
                                     icon={ChartNoAxesCombined}
                                     className="min-h-64"
                                 />
                             ) : (
                                 <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-muted/60 p-6 text-center">
                                     <p className="text-sm text-muted-foreground">
-                                        {salesToday} completed sale
-                                        {salesToday === 1 ? '' : 's'} today
+                                        {t('Sales today: :count', {
+                                            count: displayDigits(salesToday),
+                                        })}
                                     </p>
                                     <p className="text-3xl font-semibold">
                                         <MoneyText
@@ -112,7 +126,7 @@ export default function Dashboard({
                                         href="/sales"
                                         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                                     >
-                                        View sales
+                                        {t('View sales')}
                                     </a>
                                 </div>
                             )}
@@ -122,14 +136,16 @@ export default function Dashboard({
                     <Card className="rounded-2xl border-border/70 shadow-sm xl:col-span-2">
                         <CardHeader>
                             <CardTitle className="text-base">
-                                Top products
+                                {t('Top products')}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             {topProducts.length === 0 ? (
                                 <EmptyState
-                                    title="Nothing to rank yet"
-                                    description="Products sold today will be ranked here."
+                                    title={t('Nothing to rank yet')}
+                                    description={t(
+                                        'Products sold today will be ranked here.',
+                                    )}
                                     icon={Package}
                                     className="min-h-64"
                                 />
@@ -142,14 +158,18 @@ export default function Dashboard({
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">
-                                                    {index + 1}
+                                                    {displayDigits(index + 1)}
                                                 </span>
                                                 <div className="min-w-0">
                                                     <p className="truncate font-medium">
                                                         {product.name}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        {product.quantity} sold
+                                                        {t(':count sold', {
+                                                            count: displayDigits(
+                                                                product.quantity,
+                                                            ),
+                                                        })}
                                                     </p>
                                                 </div>
                                             </div>
@@ -170,14 +190,17 @@ export default function Dashboard({
                 <Card className="rounded-2xl border-border/70 shadow-sm">
                     <CardHeader>
                         <CardTitle className="text-base">
-                            Recent sales
+                            {t('Recent sales')}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         {recentSales.length === 0 ? (
                             <EmptyState
-                                title="Your first sale will show up here"
-                                description={`Recent receipts for ${scope} will be listed here.`}
+                                title={t('Your first sale will show up here')}
+                                description={t(
+                                    'Recent receipts for :branch will be listed here.',
+                                    { branch: scope },
+                                )}
                                 icon={ReceiptText}
                                 className="min-h-48"
                             />
@@ -197,10 +220,13 @@ export default function Dashboard({
                                             </a>
                                             <p className="text-sm text-muted-foreground">
                                                 {sale.sold_at} ·{' '}
-                                                {sale.items_count} line item
                                                 {sale.items_count === 1
-                                                    ? ''
-                                                    : 's'}
+                                                    ? t('1 item')
+                                                    : t(':count items', {
+                                                          count: displayDigits(
+                                                              sale.items_count,
+                                                          ),
+                                                      })}
                                             </p>
                                         </div>
                                         <MoneyText

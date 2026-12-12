@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Branding;
+use App\Support\Display;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,6 +16,9 @@ class PosController extends Controller
 
         return view('pos', [
             'config' => [
+                'locale' => app()->getLocale(),
+                'banglaDigits' => Display::current()->banglaDigits,
+                'translations' => (object) Display::messages(),
                 'user' => $user->only(['id', 'name']),
                 'bakery' => [
                     'name' => $branding->name(),

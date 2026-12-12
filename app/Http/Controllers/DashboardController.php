@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Services\TenantContext;
+use App\Support\Display;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class DashboardController extends Controller
         }
 
         $tenant = $context->tenantOrFail();
+        $display = Display::current();
         $branchIds = $context->branchIds();
         $localNow = now($context->timezone());
         $dayStart = $localNow->copy()->startOfDay()->utc();
@@ -57,9 +59,7 @@ class DashboardController extends Controller
                 'uuid' => $sale->uuid,
                 'invoice_no' => $sale->invoice_no,
                 'total_paisa' => Money::toPaisa($sale->total),
-                'sold_at' => $sale->sold_at
-                    ->timezone($context->timezone())
-                    ->format('M j, Y g:i A'),
+                'sold_at' => $display->dateTime($sale->sold_at, $context->timezone()),
                 'items_count' => $sale->items_count,
             ])
             ->values();

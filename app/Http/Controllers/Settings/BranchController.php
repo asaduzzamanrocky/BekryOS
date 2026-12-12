@@ -56,6 +56,7 @@ class BranchController extends Controller
     {
         $data = $request->validate([
             'paper_width' => ['required', 'integer', Rule::in(BranchSetting::PAPER_WIDTHS)],
+            'receipt_language' => ['required', Rule::in(BranchSetting::RECEIPT_LANGUAGES)],
             'show_logo' => ['required', 'boolean'],
             'show_vat' => ['required', 'boolean'],
             'receipt_footer' => ['nullable', 'string', 'max:500'],

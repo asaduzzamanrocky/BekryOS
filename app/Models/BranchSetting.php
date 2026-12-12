@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $receipt_header
  * @property string|null $receipt_footer
  * @property int $paper_width
+ * @property string $receipt_language
  * @property bool $show_logo
  * @property bool $show_vat
  * @property array<string, array{enabled?: bool, number?: string|null, account_type?: string|null}>|null $payment_methods
@@ -23,6 +24,8 @@ class BranchSetting extends Model
 
     public const PAPER_WIDTHS = [80, 58];
 
+    public const RECEIPT_LANGUAGES = ['en', 'bn', 'both'];
+
     protected $fillable = [
         'branch_id',
         'address',
@@ -31,6 +34,7 @@ class BranchSetting extends Model
         'receipt_header',
         'receipt_footer',
         'paper_width',
+        'receipt_language',
         'show_logo',
         'show_vat',
         'payment_methods',
@@ -38,6 +42,7 @@ class BranchSetting extends Model
 
     protected $attributes = [
         'paper_width' => 80,
+        'receipt_language' => 'en',
         'show_logo' => true,
         'show_vat' => true,
     ];

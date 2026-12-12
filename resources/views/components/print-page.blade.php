@@ -1,7 +1,7 @@
-@props(['title', 'width' => 80, 'back', 'backLabel', 'printLabel'])
+@props(['title', 'width' => 80, 'back', 'backLabel', 'printLabel', 'lang' => null])
 {{-- A till-roll page. Always light, because it is made for paper. --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ $lang ?? str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
         @fonts
         <style>
             :root { color-scheme: light; font-family: 'Inter', 'Hind Siliguri', Arial, sans-serif; color: #201a16; }
+            :root:lang(bn) { font-family: 'Hind Siliguri', 'Inter', Arial, sans-serif; }
             * { box-sizing: border-box; }
             body { margin: 0; background: #f5f2ee; }
             .actions { display: flex; justify-content: center; gap: 12px; padding: 20px; }

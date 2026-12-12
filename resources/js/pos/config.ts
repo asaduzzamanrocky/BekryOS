@@ -1,6 +1,11 @@
+import { configureI18n } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
 import type { Preferences } from '@/lib/preferences';
 
 type PosConfig = {
+    locale: Locale;
+    banglaDigits: boolean;
+    translations: Record<string, string>;
     user: { id: number; name: string };
     bakery: { name: string | null; logo: string | null; initials: string };
     /** Whether this person may leave the POS for the office pages. */
@@ -12,3 +17,9 @@ type PosConfig = {
 export const posConfig = JSON.parse(
     document.getElementById('pos-config')?.textContent ?? '{}',
 ) as PosConfig;
+
+configureI18n({
+    locale: posConfig.locale,
+    messages: posConfig.translations,
+    banglaDigits: posConfig.banglaDigits,
+});

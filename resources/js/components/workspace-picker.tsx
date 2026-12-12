@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import type { WorkspaceOption } from '@/types';
+import { t } from '@/lib/i18n';
 
 const STORAGE_KEY = 'bakeryos.login-workspace';
 
@@ -54,7 +55,7 @@ export function WorkspacePicker({
             className="space-y-2"
             aria-describedby={error ? 'workspace-error' : undefined}
         >
-            <legend className="text-sm font-medium">Sign in to</legend>
+            <legend className="text-sm font-medium">{t('Sign in to')}</legend>
             <div className="grid auto-rows-fr grid-cols-3 gap-1 rounded-xl border bg-muted p-1">
                 {options.map((option) => (
                     <label

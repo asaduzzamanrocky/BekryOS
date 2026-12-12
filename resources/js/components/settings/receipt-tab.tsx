@@ -15,6 +15,7 @@ type BranchReceipt = {
     id: number;
     name: string;
     paper_width: number;
+    receipt_language: 'en' | 'bn' | 'both';
     show_logo: boolean;
     show_vat: boolean;
     receipt_footer: string | null;
@@ -43,6 +44,7 @@ export function ReceiptTab({ data }: { data: ReceiptData }) {
 function ReceiptForm({ branch }: { branch: BranchReceipt }) {
     const form = useForm({
         paper_width: branch.paper_width,
+        receipt_language: branch.receipt_language,
         show_logo: branch.show_logo,
         show_vat: branch.show_vat,
         receipt_footer: branch.receipt_footer ?? '',
@@ -76,8 +78,32 @@ function ReceiptForm({ branch }: { branch: BranchReceipt }) {
                             )
                         }
                     >
-                        <option value={80}>80 mm</option>
-                        <option value={58}>58 mm</option>
+                        <option value={80}>{t('80 mm')}</option>
+                        <option value={58}>{t('58 mm')}</option>
+                    </NativeSelect>
+                )}
+            </FormField>
+            <FormField
+                id="receipt-language"
+                label={t('Receipt language')}
+                error={form.errors.receipt_language}
+                className="max-w-xs"
+            >
+                {(field) => (
+                    <NativeSelect
+                        {...field}
+                        value={form.data.receipt_language}
+                        onChange={(event) =>
+                            form.setData(
+                                'receipt_language',
+                                event.target
+                                    .value as BranchReceipt['receipt_language'],
+                            )
+                        }
+                    >
+                        <option value="en">English</option>
+                        <option value="bn">বাংলা</option>
+                        <option value="both">{t('Both languages')}</option>
                     </NativeSelect>
                 )}
             </FormField>

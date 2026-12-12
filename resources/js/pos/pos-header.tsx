@@ -1,6 +1,7 @@
 import { LogOut, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandMark } from '@/components/brand-mark';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { HttpError, requestJson } from '@/lib/http';
 import { t } from '@/lib/i18n';
@@ -37,6 +38,7 @@ export function PosHeader({ branch }: { branch: PosCatalog['branch'] }) {
                 </div>
             </div>
             <div className="flex items-center gap-2">
+                <LanguageSwitcher compact />
                 <p className="flex min-h-12 items-center gap-2 rounded-xl bg-muted px-4 text-sm font-medium">
                     <Store aria-hidden="true" className="size-4 text-primary" />
                     {branch.name}

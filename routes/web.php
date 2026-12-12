@@ -3,13 +3,16 @@
 use App\Http\Controllers\ActiveBranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosReceiptController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// Guests are sent on to the login page.
+Route::redirect('/', '/dashboard')->name('home');
+Route::put('language', LanguageController::class)->middleware('throttle:30,1')->name('language.update');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('pos', PosController::class)->middleware('branch.active')->name('pos');

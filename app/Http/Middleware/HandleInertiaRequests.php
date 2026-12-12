@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\Branding;
 use App\Services\TenantContext;
+use App\Support\Display;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
+            'banglaDigits' => Display::current()->banglaDigits,
+            // Read once when the app starts. Changing language starts it again.
+            ...($request->inertia() ? [] : ['translations' => (object) Display::messages()]),
             'can' => [
                 'manageBusiness' => $request->user()?->can('manage-business') ?? false,
                 'manageBranches' => $request->user()?->can('manage-branches') ?? false,

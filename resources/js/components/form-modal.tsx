@@ -17,6 +17,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReturnFocus } from '@/hooks/use-return-focus';
+import { t } from '@/lib/i18n';
 
 type FormModalProps = {
     open: boolean;
@@ -101,7 +102,7 @@ export function FormModal({
                     onClick={requestClose}
                     disabled={processing}
                 >
-                    Cancel
+                    {t('Cancel')}
                 </Button>
                 <Button type="submit" disabled={processing}>
                     {processing && <Spinner />}
@@ -141,10 +142,12 @@ export function FormModal({
 
             <ConfirmDialog
                 open={confirmingDiscard}
-                title="Discard unsaved changes?"
-                description="What you entered in this form has not been saved."
-                confirmLabel="Discard"
-                cancelLabel="Keep editing"
+                title={t('Discard unsaved changes?')}
+                description={t(
+                    'What you entered in this form has not been saved.',
+                )}
+                confirmLabel={t('Discard')}
+                cancelLabel={t('Keep editing')}
                 onConfirm={() => {
                     setConfirmingDiscard(false);
                     onClose();

@@ -22,7 +22,7 @@ class RequireActiveBranch
             return $next($request);
         }
 
-        $message = 'Choose a shop from the branch switcher first.';
+        $message = __('Choose a shop from the branch switcher first.');
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], Response::HTTP_CONFLICT);

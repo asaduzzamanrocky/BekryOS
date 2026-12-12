@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useRecordDialog } from '@/hooks/use-record-dialog';
 import { destroy } from '@/routes/products';
 import type { PriceBranch, Product } from '@/types';
+import { t } from '@/lib/i18n';
 
 type Props = {
     products: {
@@ -56,17 +57,24 @@ export default function ProductsIndex({
 
     return (
         <>
-            <Head title="Products" />
+            <Head title={t('Products')} />
             <main className="space-y-6 p-4 md:p-8">
                 <PageHeader
-                    title="Products"
-                    description={`Manage the bakery catalog and the prices for ${
-                        allBranches ? 'every shop' : priceBranches[0]?.name
-                    }.`}
+                    title={t('Products')}
+                    description={
+                        allBranches
+                            ? t(
+                                  'Manage the bakery catalog and the prices for every shop.',
+                              )
+                            : t(
+                                  'Manage the bakery catalog and the prices for :branch.',
+                                  { branch: priceBranches[0]?.name ?? '' },
+                              )
+                    }
                     action={
                         <Button onClick={() => formDialog.show(null)}>
                             <Plus aria-hidden="true" />
-                            Add product
+                            {t('Add product')}
                         </Button>
                     }
                 />
@@ -76,8 +84,10 @@ export default function ProductsIndex({
                         {items.length === 0 ? (
                             <div className="p-5">
                                 <EmptyState
-                                    title="No products yet"
-                                    description="Add bakery items to start building your catalog."
+                                    title={t('No products yet')}
+                                    description={t(
+                                        'Add bakery items to start building your catalog.',
+                                    )}
                                     icon={CakeSlice}
                                 />
                             </div>
@@ -86,10 +96,10 @@ export default function ProductsIndex({
                                 <thead className="border-b bg-muted/50 text-muted-foreground">
                                     <tr>
                                         <th className="px-5 py-3 font-medium">
-                                            Product
+                                            {t('Product')}
                                         </th>
                                         <th className="hidden px-5 py-3 font-medium lg:table-cell">
-                                            Category
+                                            {t('Category')}
                                         </th>
                                         {priceBranches.map((branch) => (
                                             <th
@@ -98,14 +108,14 @@ export default function ProductsIndex({
                                             >
                                                 {allBranches
                                                     ? branch.name
-                                                    : 'Price'}
+                                                    : t('Price')}
                                             </th>
                                         ))}
                                         <th className="hidden px-5 py-3 font-medium lg:table-cell">
-                                            Status
+                                            {t('Status')}
                                         </th>
                                         <th className="px-5 py-3 text-right font-medium">
-                                            Actions
+                                            {t('Actions')}
                                         </th>
                                     </tr>
                                 </thead>
@@ -191,9 +201,13 @@ export default function ProductsIndex({
             />
             <ConfirmDialog
                 open={deleteDialog.open}
-                title={`Delete ${deleteDialog.record?.name}?`}
-                description="It will be removed from every shop. Past sales and receipts are kept. To only stop selling it, edit the product and turn off Active."
-                confirmLabel="Delete product"
+                title={t('Delete :name?', {
+                    name: deleteDialog.record?.name ?? '',
+                })}
+                description={t(
+                    'It will be removed from every shop. Past sales and receipts are kept. To only stop selling it, edit the product and turn off Active.',
+                )}
+                confirmLabel={t('Delete product')}
                 processing={deleting}
                 onConfirm={deleteProduct}
                 onClose={deleteDialog.close}
@@ -253,7 +267,7 @@ function BranchPrice({ price }: { price: string | undefined }) {
     const { tenant } = usePage().props;
 
     return price === undefined ? (
-        <span className="text-muted-foreground">Not set</span>
+        <span className="text-muted-foreground">{t('Not set')}</span>
     ) : (
         <MoneyText
             amountPaisa={Math.round(Number(price) * 100)}

@@ -51,7 +51,7 @@ class ProductController extends Controller
         $validated = $request->validate($this->rules($context), [], $this->priceNames($context));
         $saveProduct->handle(null, $this->productData($validated, $context), $context);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Product added']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Product added')]);
 
         return back(fallback: route('products.index'));
     }
@@ -65,7 +65,7 @@ class ProductController extends Controller
         $validated = $request->validate($this->rules($context, $product), [], $this->priceNames($context));
         $saveProduct->handle($product, $this->productData($validated, $context), $context);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Product updated']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Product updated')]);
 
         return back(fallback: route('products.index'));
     }
@@ -74,7 +74,7 @@ class ProductController extends Controller
     {
         $product->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Product deleted']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Product deleted')]);
 
         return to_route('products.index');
     }
@@ -128,7 +128,7 @@ class ProductController extends Controller
     private function priceNames(TenantContext $context): array
     {
         return $context->branches()
-            ->mapWithKeys(fn (Branch $branch): array => ["prices.{$branch->id}" => "{$branch->name} price"])
+            ->mapWithKeys(fn (Branch $branch): array => ["prices.{$branch->id}" => __(':branch price', ['branch' => $branch->name])])
             ->all();
     }
 

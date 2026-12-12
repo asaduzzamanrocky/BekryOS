@@ -17,6 +17,7 @@ import { store } from '@/routes/login';
 import { login as passkeyLogin, loginOptions } from '@/routes/passkey';
 import { request } from '@/routes/password';
 import type { WorkspaceOption } from '@/types';
+import { t } from '@/lib/i18n';
 
 type Props = {
     status?: string;
@@ -29,7 +30,7 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
 
     return (
         <>
-            <Head title="Sign in" />
+            <Head title={t('Sign in')} />
 
             {status && (
                 <p
@@ -56,7 +57,7 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
                         />
 
                         <div className="grid gap-2">
-                            <Label htmlFor="email">Email address</Label>
+                            <Label htmlFor="email">{t('Email address')}</Label>
                             <Input
                                 id="email"
                                 type="email"
@@ -76,7 +77,7 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">{t('Password')}</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
@@ -101,14 +102,14 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
                                 className="flex min-h-11 cursor-pointer items-center gap-3"
                             >
                                 <Checkbox id="remember" name="remember" />
-                                Remember me
+                                {t('Remember me')}
                             </Label>
                             {canResetPassword && (
                                 <TextLink
                                     href={request()}
                                     className="inline-flex min-h-11 items-center text-sm"
                                 >
-                                    Forgot your password?
+                                    {t('Forgot your password?')}
                                 </TextLink>
                             )}
                         </div>
@@ -121,7 +122,7 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
                             data-test="login-button"
                         >
                             {processing && <Spinner />}
-                            {processing ? 'Signing in...' : 'Sign in'}
+                            {processing ? t('Signing in...') : t('Sign in')}
                         </Button>
                     </>
                 )}
@@ -132,13 +133,13 @@ export default function Login({ status, canResetPassword, workspaces }: Props) {
                     options: loginOptions(),
                     submit: passkeyLogin({ query: { workspace } }),
                 }}
-                separator="Or"
+                separator={t('Or')}
                 separatorPosition="before"
             />
 
             <p className="text-center text-sm text-muted-foreground">
-                Don't have an account?{' '}
-                <TextLink href={register()}>Sign up</TextLink>
+                {t('Don’t have an account?')}{' '}
+                <TextLink href={register()}>{t('Sign up')}</TextLink>
             </p>
         </>
     );

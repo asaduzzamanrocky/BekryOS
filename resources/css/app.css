@@ -144,6 +144,22 @@
     --sidebar-ring: #d39a5a;
 }
 
+/* Bangla script sits taller than Latin, so it gets its own font and more room. */
+:root:lang(bn) {
+    --font-sans: 'Hind Siliguri', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display:
+        'Hind Siliguri', 'Playfair Display', ui-serif, Georgia, serif;
+    --leading-tight: 1.45;
+    --leading-snug: 1.5;
+    --text-xs--line-height: 1.6;
+    --text-sm--line-height: 1.6;
+    --text-base--line-height: 1.65;
+    --text-lg--line-height: 1.65;
+    --text-xl--line-height: 1.55;
+    --text-2xl--line-height: 1.5;
+    --text-3xl--line-height: 1.4;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

@@ -105,7 +105,7 @@ class SettingsController extends Controller
                 ->load('settings')
                 ->map(fn (Branch $branch): array => [
                     ...$branch->only(['id', 'name']),
-                    ...$branch->settings->only(['paper_width', 'show_logo', 'show_vat', 'receipt_footer']),
+                    ...$branch->settings->only(['paper_width', 'receipt_language', 'show_logo', 'show_vat', 'receipt_footer']),
                 ])
                 ->values(),
         ];

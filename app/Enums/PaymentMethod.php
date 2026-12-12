@@ -10,15 +10,21 @@ enum PaymentMethod: string
     case Nagad = 'nagad';
     case Rocket = 'rocket';
 
-    public function label(): string
+    /** The English name, which is also the key its translation is stored under. */
+    public function text(): string
     {
         return match ($this) {
-            self::Cash => __('Cash'),
-            self::Card => __('Card'),
-            self::Bkash => __('bKash'),
-            self::Nagad => __('Nagad'),
-            self::Rocket => __('Rocket'),
+            self::Cash => 'Cash',
+            self::Card => 'Card',
+            self::Bkash => 'bKash',
+            self::Nagad => 'Nagad',
+            self::Rocket => 'Rocket',
         };
+    }
+
+    public function label(): string
+    {
+        return __($this->text());
     }
 
     /** Mobile wallets are confirmed by hand, so the cashier records a TrxID. */

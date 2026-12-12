@@ -48,7 +48,7 @@ class EnterWorkspace
             $tenant = $tenants->first(fn (Tenant $tenant): bool => $user->isAdminOf($tenant));
 
             return $tenant === null
-                ? $this->deny($request, "You don't have access to Admin.")
+                ? $this->deny($request, __("You don't have access to :shop.", ['shop' => __('Admin')]))
                 : $this->enter($request, $user, $tenant, null);
         }
 
@@ -76,8 +76,8 @@ class EnterWorkspace
         }
 
         return $this->deny($request, $workspace === null
-            ? 'Choose the shop you want to sign in to.'
-            : "You don't have access to {$this->workspaces->label($workspace)}.");
+            ? __('Choose the shop you want to sign in to.')
+            : __("You don't have access to :shop.", ['shop' => $this->workspaces->label($workspace)]));
     }
 
     /**

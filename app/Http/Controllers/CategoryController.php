@@ -38,7 +38,7 @@ class CategoryController extends Controller
 
         Category::create(['name' => $validated['name']]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category added']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category added')]);
 
         return back(fallback: route('categories.index'));
     }
@@ -58,7 +58,7 @@ class CategoryController extends Controller
 
         $category->update(['name' => $validated['name']]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category updated']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category updated')]);
 
         return back(fallback: route('categories.index'));
     }
@@ -67,13 +67,13 @@ class CategoryController extends Controller
     {
         if ($category->products()->exists()) {
             return back()->withErrors([
-                'category' => 'Move or remove this category’s products before deleting it.',
+                'category' => __('Move or remove this category’s products before deleting it.'),
             ]);
         }
 
         $category->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category deleted']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category deleted')]);
 
         return to_route('categories.index');
     }

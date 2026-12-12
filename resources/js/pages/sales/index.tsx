@@ -7,6 +7,7 @@ import { Pagination } from '@/components/pagination';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { displayDigits, t } from '@/lib/i18n';
 
 type SaleRow = {
     uuid: string;
@@ -33,15 +34,21 @@ type Props = {
 export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
     return (
         <>
-            <Head title="Sales" />
+            <Head title={t('Sales')} />
             <main className="space-y-6 p-4 md:p-8">
                 <PageHeader
-                    title="Sales"
-                    description={`Completed sales for ${branchName ?? 'all branches'}.`}
+                    title={t('Sales')}
+                    description={
+                        branchName
+                            ? t('Completed sales for :branch.', {
+                                  branch: branchName,
+                              })
+                            : t('Completed sales for all branches.')
+                    }
                     action={
                         branchName && (
                             <Button asChild className="min-h-12">
-                                <a href="/pos">Open POS</a>
+                                <a href="/pos">{t('Open POS')}</a>
                             </Button>
                         )
                     }
@@ -52,8 +59,10 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                         {sales.data.length === 0 ? (
                             <div className="p-5">
                                 <EmptyState
-                                    title="No sales yet"
-                                    description="Completed checkout receipts will appear here."
+                                    title={t('No sales yet')}
+                                    description={t(
+                                        'Completed checkout receipts will appear here.',
+                                    )}
                                     icon={ReceiptText}
                                     action={
                                         branchName && (
@@ -61,7 +70,9 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                                 asChild
                                                 className="min-h-12"
                                             >
-                                                <a href="/pos">Start a sale</a>
+                                                <a href="/pos">
+                                                    {t('Start a sale')}
+                                                </a>
                                             </Button>
                                         )
                                     }
@@ -73,27 +84,27 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                     <thead className="border-b bg-muted/50 text-muted-foreground">
                                         <tr>
                                             <th className="px-5 py-3 font-medium">
-                                                Invoice
+                                                {t('Invoice')}
                                             </th>
                                             <th className="px-5 py-3 font-medium">
-                                                Date
+                                                {t('Date')}
                                             </th>
                                             {!branchName && (
                                                 <th className="px-5 py-3 font-medium">
-                                                    Shop
+                                                    {t('Shop')}
                                                 </th>
                                             )}
                                             <th className="px-5 py-3 font-medium">
-                                                Items
+                                                {t('Items')}
                                             </th>
                                             <th className="px-5 py-3 font-medium">
-                                                Total
+                                                {t('Total')}
                                             </th>
                                             <th className="px-5 py-3 font-medium">
-                                                Status
+                                                {t('Status')}
                                             </th>
                                             <th className="px-5 py-3 text-right font-medium">
-                                                Receipt
+                                                {t('Receipt')}
                                             </th>
                                         </tr>
                                     </thead>
@@ -115,7 +126,9 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                                     </td>
                                                 )}
                                                 <td className="px-5 py-4">
-                                                    {sale.items_count}
+                                                    {displayDigits(
+                                                        sale.items_count,
+                                                    )}
                                                 </td>
                                                 <td className="px-5 py-4 font-medium">
                                                     <MoneyText
@@ -141,7 +154,7 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                                         <a
                                                             href={`/pos/receipt/${sale.uuid}`}
                                                         >
-                                                            View receipt
+                                                            {t('View receipt')}
                                                         </a>
                                                     </Button>
                                                 </td>

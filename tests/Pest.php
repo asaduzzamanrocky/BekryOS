@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Branch;
+use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +47,17 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function demoUser(string $name): User
 {
-    // ..
+    return User::query()->where('email', "{$name}@bakeryos.test")->firstOrFail();
+}
+
+function demoBranch(string $code): Branch
+{
+    return Branch::query()->withoutGlobalScope('tenant')->where('code', $code)->firstOrFail();
+}
+
+function demoTenant(): Tenant
+{
+    return Tenant::query()->where('name', 'Sweet Crumbs Bakery')->firstOrFail();
 }

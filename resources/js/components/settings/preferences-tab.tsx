@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { CheckRow } from '@/components/check-row';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { SettingsCard } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { displayDigits, t } from '@/lib/i18n';
@@ -50,6 +51,10 @@ export function PreferencesTab() {
             description={t('These apply to you only, on every device.')}
         >
             <div className="space-y-6 p-5 sm:p-6">
+                <div className="space-y-2">
+                    <p className="text-sm font-medium">{t('Language')}</p>
+                    <LanguageSwitcher />
+                </div>
                 <div className="space-y-2">
                     <p className="text-sm font-medium">{t('Theme')}</p>
                     <AppearanceTabs />

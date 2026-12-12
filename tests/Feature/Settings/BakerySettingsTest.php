@@ -18,21 +18,6 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
-function demoUser(string $name): User
-{
-    return User::query()->where('email', "{$name}@bakeryos.test")->firstOrFail();
-}
-
-function demoBranch(string $code): Branch
-{
-    return Branch::query()->withoutGlobalScope('tenant')->where('code', $code)->firstOrFail();
-}
-
-function demoTenant(): Tenant
-{
-    return Tenant::query()->where('name', 'Sweet Crumbs Bakery')->firstOrFail();
-}
-
 /** @return array<string, mixed> */
 function staffPayload(array $overrides = []): array
 {

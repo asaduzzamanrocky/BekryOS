@@ -3,6 +3,7 @@ import { FormField } from '@/components/form-field';
 import { FormModal } from '@/components/form-modal';
 import { Input } from '@/components/ui/input';
 import { store, update } from '@/routes/categories';
+import { t } from '@/lib/i18n';
 
 type Props = {
     open: boolean;
@@ -25,9 +26,11 @@ export function CategoryFormModal({ open, category, onClose }: Props) {
     return (
         <FormModal
             open={open}
-            title={category ? 'Edit category' : 'Add category'}
-            description="Categories group products in the catalog and the POS."
-            submitLabel={category ? 'Save changes' : 'Add category'}
+            title={category ? t('Edit category') : t('Add category')}
+            description={t(
+                'Categories group products in the catalog and the POS.',
+            )}
+            submitLabel={category ? t('Save changes') : t('Add category')}
             isDirty={form.isDirty}
             processing={form.processing}
             onSubmit={submit}
@@ -35,7 +38,7 @@ export function CategoryFormModal({ open, category, onClose }: Props) {
         >
             <FormField
                 id="category-name"
-                label="Category name"
+                label={t('Category name')}
                 error={form.errors.name}
             >
                 {(field) => (

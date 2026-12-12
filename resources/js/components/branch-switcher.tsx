@@ -7,6 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { t } from '@/lib/i18n';
 
 const ALL_BRANCHES = 'all';
 
@@ -26,7 +27,7 @@ export function BranchSwitcher() {
                     aria-hidden="true"
                     className="size-4 shrink-0 text-primary"
                 />
-                <span className="sr-only">Active branch:</span>
+                <span className="sr-only">{t('Active branch:')}</span>
                 <span className="truncate">{activeBranch?.name}</span>
             </p>
         );
@@ -47,14 +48,16 @@ export function BranchSwitcher() {
             }}
         >
             <SelectTrigger
-                aria-label="Active branch"
+                aria-label={t('Active branch')}
                 className="max-w-56 min-w-0 bg-card font-medium"
             >
                 <Store aria-hidden="true" className="text-primary" />
                 <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
-                <SelectItem value={ALL_BRANCHES}>All branches</SelectItem>
+                <SelectItem value={ALL_BRANCHES}>
+                    {t('All branches')}
+                </SelectItem>
                 {branches.map((branch) => (
                     <SelectItem key={branch.id} value={String(branch.id)}>
                         {branch.name}

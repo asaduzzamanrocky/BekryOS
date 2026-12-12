@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useRecordDialog } from '@/hooks/use-record-dialog';
 import { destroy } from '@/routes/categories';
+import { displayDigits, t } from '@/lib/i18n';
 
 type Category = {
     id: number;
@@ -55,15 +56,17 @@ export default function CategoriesIndex({ categories, errors }: Props) {
 
     return (
         <>
-            <Head title="Categories" />
+            <Head title={t('Categories')} />
             <main className="space-y-6 p-4 md:p-8">
                 <PageHeader
-                    title="Categories"
-                    description="Organize the products sold by your bakery."
+                    title={t('Categories')}
+                    description={t(
+                        'Organize the products sold by your bakery.',
+                    )}
                     action={
                         <Button onClick={() => formDialog.show(null)}>
                             <Plus aria-hidden="true" />
-                            Add category
+                            {t('Add category')}
                         </Button>
                     }
                 />
@@ -81,8 +84,10 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                         {items.length === 0 ? (
                             <div className="p-5">
                                 <EmptyState
-                                    title="No categories yet"
-                                    description="Create a category before adding your first products."
+                                    title={t('No categories yet')}
+                                    description={t(
+                                        'Create a category before adding your first products.',
+                                    )}
                                     icon={Tags}
                                 />
                             </div>
@@ -92,13 +97,13 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                                     <thead className="border-b bg-muted/50 text-muted-foreground">
                                         <tr>
                                             <th className="px-5 py-3 font-medium">
-                                                Category
+                                                {t('Category')}
                                             </th>
                                             <th className="px-5 py-3 font-medium">
-                                                Products
+                                                {t('Products')}
                                             </th>
                                             <th className="px-5 py-3 text-right font-medium">
-                                                Actions
+                                                {t('Actions')}
                                             </th>
                                         </tr>
                                     </thead>
@@ -112,7 +117,9 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                                                     {category.name}
                                                 </td>
                                                 <td className="px-5 py-4 text-muted-foreground">
-                                                    {category.products_count}
+                                                    {displayDigits(
+                                                        category.products_count,
+                                                    )}
                                                 </td>
                                                 <td className="px-5 py-4">
                                                     <RowActions
@@ -154,9 +161,13 @@ export default function CategoriesIndex({ categories, errors }: Props) {
             />
             <ConfirmDialog
                 open={deleteDialog.open}
-                title={`Delete ${deleteDialog.record?.name}?`}
-                description="This cannot be undone. A category that still has products cannot be deleted."
-                confirmLabel="Delete category"
+                title={t('Delete :name?', {
+                    name: deleteDialog.record?.name ?? '',
+                })}
+                description={t(
+                    'This cannot be undone. A category that still has products cannot be deleted.',
+                )}
+                confirmLabel={t('Delete category')}
                 processing={deleting}
                 onConfirm={deleteCategory}
                 onClose={deleteDialog.close}

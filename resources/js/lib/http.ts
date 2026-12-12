@@ -84,8 +84,9 @@ export async function requestJson(
 
         throw new HttpError(
             Object.values(errors)[0]?.[0] ??
-                data?.message ??
-                t('Something went wrong. Please try again.'),
+                (data?.message
+                    ? t(data.message)
+                    : t('Something went wrong. Please try again.')),
             response.status,
             errors,
         );

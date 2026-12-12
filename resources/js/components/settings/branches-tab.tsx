@@ -159,7 +159,7 @@ function BranchFormModal({
                                         event.target.value.toUpperCase(),
                                     )
                                 }
-                                placeholder="BR01"
+                                placeholder={t('BR01')}
                                 maxLength={10}
                                 readOnly={branch?.code_locked}
                                 className="read-only:opacity-60"
