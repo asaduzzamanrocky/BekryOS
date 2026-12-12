@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { CakeSlice, LayoutGrid, Tags } from 'lucide-react';
+import { CakeSlice, LayoutGrid, ReceiptText, Store, Tags } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { BranchSwitcher } from '@/components/branch-switcher';
 import { NavMain } from '@/components/nav-main';
@@ -7,6 +7,8 @@ import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
+    SidebarGroup,
+    SidebarGroupLabel,
     SidebarFooter,
     SidebarHeader,
     SidebarMenu,
@@ -32,6 +34,11 @@ const mainNavItems: NavItem[] = [
         href: '/categories',
         icon: Tags,
     },
+    {
+        title: 'Sales',
+        href: '/sales',
+        icon: ReceiptText,
+    },
 ];
 
 export function AppSidebar() {
@@ -54,6 +61,22 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                <SidebarGroup className="px-2 py-0">
+                    <SidebarGroupLabel>Checkout</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                asChild
+                                tooltip={{ children: 'Open POS' }}
+                            >
+                                <a href="/pos">
+                                    <Store aria-hidden="true" />
+                                    <span>Open POS</span>
+                                </a>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
             </SidebarContent>
 
             <SidebarFooter>

@@ -7,7 +7,31 @@ import { StatCard } from '@/components/stat-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
 
-export default function Dashboard() {
+type DashboardProps = {
+    currencyCode: string;
+    todaySalesPaisa: number;
+    salesToday: number;
+    topProducts: {
+        name: string;
+        quantity: number;
+        revenue_paisa: number;
+    }[];
+    recentSales: {
+        uuid: string;
+        invoice_no: string;
+        total_paisa: number;
+        sold_at: string;
+        items_count: number;
+    }[];
+};
+
+export default function Dashboard({
+    currencyCode,
+    todaySalesPaisa,
+    salesToday,
+    topProducts,
+    recentSales,
+}: DashboardProps) {
     return (
         <>
             <Head title="Dashboard" />
@@ -23,20 +47,33 @@ export default function Dashboard() {
                 >
                     <StatCard
                         title="Today's sales"
-                        value={<MoneyText amountPaisa={0} />}
-                        description="No sales recorded yet"
+                        value={
+                            <MoneyText
+                                amountPaisa={todaySalesPaisa}
+                                currencyCode={currencyCode}
+                            />
+                        }
+                        description={
+                            salesToday === 0
+                                ? 'No sales recorded today'
+                                : 'Completed sales for this branch today'
+                        }
                         icon={ChartNoAxesCombined}
                     />
                     <StatCard
                         title="Sales today"
-                        value="0"
+                        value={String(salesToday)}
                         description="Checkout activity for this branch"
                         icon={ReceiptText}
                     />
                     <StatCard
                         title="Top products"
-                        value="—"
-                        description="Product activity will appear here"
+                        value={topProducts[0]?.name ?? '—'}
+                        description={
+                            topProducts[0]
+                                ? `${topProducts[0].quantity} sold today`
+                                : 'Product activity will appear here'
+                        }
                         icon={Package}
                     />
                 </section>
@@ -49,12 +86,33 @@ export default function Dashboard() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <EmptyState
-                                title="No sales yet"
-                                description="When the first checkout is recorded, your branch sales activity will appear here."
-                                icon={ChartNoAxesCombined}
-                                className="min-h-64"
-                            />
+                            {salesToday === 0 ? (
+                                <EmptyState
+                                    title="No sales today"
+                                    description="Today's sales totals will appear after the first checkout."
+                                    icon={ChartNoAxesCombined}
+                                    className="min-h-64"
+                                />
+                            ) : (
+                                <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-secondary/40 p-6 text-center">
+                                    <p className="text-sm text-muted-foreground">
+                                        {salesToday} completed sale
+                                        {salesToday === 1 ? '' : 's'} today
+                                    </p>
+                                    <p className="text-3xl font-semibold">
+                                        <MoneyText
+                                            amountPaisa={todaySalesPaisa}
+                                            currencyCode={currencyCode}
+                                        />
+                                    </p>
+                                    <a
+                                        href="/sales"
+                                        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                                    >
+                                        View sales
+                                    </a>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -65,12 +123,43 @@ export default function Dashboard() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <EmptyState
-                                title="Nothing to rank yet"
-                                description="Products will be ranked after sales are recorded."
-                                icon={Package}
-                                className="min-h-64"
-                            />
+                            {topProducts.length === 0 ? (
+                                <EmptyState
+                                    title="Nothing to rank yet"
+                                    description="Products sold today will be ranked here."
+                                    icon={Package}
+                                    className="min-h-64"
+                                />
+                            ) : (
+                                <ol className="space-y-3">
+                                    {topProducts.map((product, index) => (
+                                        <li
+                                            key={product.name}
+                                            className="flex items-center justify-between gap-3 rounded-xl bg-muted/40 p-3"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">
+                                                    {index + 1}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-medium">
+                                                        {product.name}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {product.quantity} sold
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <MoneyText
+                                                amountPaisa={
+                                                    product.revenue_paisa
+                                                }
+                                                currencyCode={currencyCode}
+                                            />
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
                         </CardContent>
                     </Card>
                 </section>
@@ -82,12 +171,43 @@ export default function Dashboard() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <EmptyState
-                            title="Your first sale will show up here"
-                            description="Recent receipts for the active branch will be listed here."
-                            icon={ReceiptText}
-                            className="min-h-48"
-                        />
+                        {recentSales.length === 0 ? (
+                            <EmptyState
+                                title="Your first sale will show up here"
+                                description="Recent receipts for the active branch will be listed here."
+                                icon={ReceiptText}
+                                className="min-h-48"
+                            />
+                        ) : (
+                            <div className="divide-y">
+                                {recentSales.map((sale) => (
+                                    <div
+                                        key={sale.uuid}
+                                        className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+                                    >
+                                        <div>
+                                            <a
+                                                href={`/pos/receipt/${sale.uuid}`}
+                                                className="font-medium underline-offset-4 hover:underline"
+                                            >
+                                                {sale.invoice_no}
+                                            </a>
+                                            <p className="text-sm text-muted-foreground">
+                                                {sale.sold_at} ·{' '}
+                                                {sale.items_count} line item
+                                                {sale.items_count === 1
+                                                    ? ''
+                                                    : 's'}
+                                            </p>
+                                        </div>
+                                        <MoneyText
+                                            amountPaisa={sale.total_paisa}
+                                            currencyCode={currencyCode}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </main>

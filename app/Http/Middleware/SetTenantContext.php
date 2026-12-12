@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Branch;
 use App\Services\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -27,6 +26,20 @@ class SetTenantContext
         $tenants = $user->tenants()->orderBy('tenants.id')->get();
 
         if ($tenants->isEmpty()) {
+            abort_if(
+                $request->routeIs(
+                    'active-branch.update',
+                    'categories.*',
+                    'dashboard',
+                    'pos',
+                    'pos.receipt.show',
+                    'products.*',
+                    'sales.index',
+                    'api.v1.pos.*',
+                ),
+                Response::HTTP_FORBIDDEN,
+            );
+
             return $next($request);
         }
 
