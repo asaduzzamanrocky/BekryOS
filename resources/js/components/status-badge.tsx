@@ -1,0 +1,22 @@
+import { Badge } from '@/components/ui/badge';
+
+const statusStyles = {
+    active: 'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    completed:
+        'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    pending:
+        'border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+    cancelled:
+        'border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+    inactive: 'border-transparent bg-muted text-muted-foreground',
+} as const;
+
+export type Status = keyof typeof statusStyles;
+
+export function StatusBadge({ status }: { status: Status }) {
+    return (
+        <Badge variant="outline" className={statusStyles[status]}>
+            {status.charAt(0).toUpperCase() + status.slice(1)}
+        </Badge>
+    );
+}

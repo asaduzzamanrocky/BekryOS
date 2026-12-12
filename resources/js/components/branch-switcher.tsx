@@ -1,5 +1,11 @@
 import { router, usePage } from '@inertiajs/react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 export function BranchSwitcher() {
     const { activeBranch, branches } = usePage().props;

@@ -6,8 +6,8 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantContext;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -60,7 +60,11 @@ class DatabaseSeeder extends Seeder
         $branches = $tenant->branches()->get();
         $owner = User::updateOrCreate(
             ['email' => 'owner@bakeryos.test'],
-            ['name' => 'Sweet Crumbs Owner', 'password' => Hash::make('password')],
+            [
+                'name' => 'Sweet Crumbs Owner',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ],
         );
 
         $owner->tenants()->syncWithoutDetaching([
