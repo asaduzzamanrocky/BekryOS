@@ -1,4 +1,5 @@
 import { LogOut, Store } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { BrandMark } from '@/components/brand-mark';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -8,7 +9,14 @@ import { t } from '@/lib/i18n';
 import { posConfig } from '@/pos/config';
 import type { PosCatalog } from '@/pos/types';
 
-async function logOut() {
+/** Cashiers have no office pages to go back to, so for them leaving is signing out. */
+export async function leavePos() {
+    if (posConfig.canOpenOffice) {
+        window.location.assign('/dashboard');
+
+        return;
+    }
+
     try {
         await requestJson('POST', '/logout');
         window.location.assign('/login');
@@ -17,7 +25,14 @@ async function logOut() {
     }
 }
 
-export function PosHeader({ branch }: { branch: PosCatalog['branch'] }) {
+export function PosHeader({
+    branch,
+    children,
+}: {
+    branch: PosCatalog['branch'];
+    /** The cash register menu. */
+    children?: ReactNode;
+}) {
     const { bakery, canOpenOffice } = posConfig;
 
     return (
@@ -37,12 +52,13 @@ export function PosHeader({ branch }: { branch: PosCatalog['branch'] }) {
                     </h1>
                 </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <LanguageSwitcher compact />
                 <p className="flex min-h-12 items-center gap-2 rounded-xl bg-muted px-4 text-sm font-medium">
                     <Store aria-hidden="true" className="size-4 text-primary" />
                     {branch.name}
                 </p>
+                {children}
                 {canOpenOffice ? (
                     <Button variant="outline" asChild className="min-h-12">
                         <a href="/dashboard">{t('Exit POS')}</a>
@@ -51,7 +67,7 @@ export function PosHeader({ branch }: { branch: PosCatalog['branch'] }) {
                     <Button
                         variant="outline"
                         className="min-h-12"
-                        onClick={() => void logOut()}
+                        onClick={() => void leavePos()}
                     >
                         <LogOut aria-hidden="true" />
                         {t('Log out')}

@@ -24,6 +24,11 @@ type FormModalProps = {
     title: string;
     description: string;
     submitLabel: string;
+    cancelLabel?: string;
+    /** False when the work cannot go on without this form: only its buttons close it. */
+    dismissible?: boolean;
+    /** For forms that are only complete after another step, such as loading. */
+    submitDisabled?: boolean;
     /** Whether there are unsaved changes to warn about before closing. */
     isDirty: boolean;
     processing: boolean;
@@ -40,6 +45,9 @@ export function FormModal({
     title,
     description,
     submitLabel,
+    cancelLabel = t('Cancel'),
+    dismissible = true,
+    submitDisabled = false,
     isDirty,
     processing,
     onSubmit,
@@ -102,9 +110,9 @@ export function FormModal({
                     onClick={requestClose}
                     disabled={processing}
                 >
-                    {t('Cancel')}
+                    {cancelLabel}
                 </Button>
-                <Button type="submit" disabled={processing}>
+                <Button type="submit" disabled={processing || submitDisabled}>
                     {processing && <Spinner />}
                     {submitLabel}
                 </Button>
@@ -117,7 +125,7 @@ export function FormModal({
             <Root
                 open={open}
                 onOpenChange={(next) => {
-                    if (!next) {
+                    if (!next && dismissible) {
                         requestClose();
                     }
                 }}
@@ -125,6 +133,7 @@ export function FormModal({
                 {isPhone ? (
                     <SheetContent
                         side="bottom"
+                        dismissible={dismissible}
                         className="max-h-[92dvh] gap-0 rounded-t-2xl bg-card"
                         {...returnFocus}
                     >
@@ -132,6 +141,7 @@ export function FormModal({
                     </SheetContent>
                 ) : (
                     <DialogContent
+                        dismissible={dismissible}
                         className="flex max-h-[90dvh] flex-col gap-0 rounded-2xl bg-card p-0 sm:max-w-xl"
                         {...returnFocus}
                     >

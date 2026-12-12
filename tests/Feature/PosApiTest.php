@@ -49,6 +49,8 @@ function createPosTestCatalog(): array
     $user->tenants()->attach($tenant, ['role' => 'owner']);
     $user->branches()->attach($branch, ['tenant_id' => $tenant->getKey()]);
 
+    openCash($user, $branch);
+
     return [$branch, $product, $user];
 }
 

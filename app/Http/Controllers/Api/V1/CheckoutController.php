@@ -34,6 +34,7 @@ class CheckoutController extends Controller
         ]);
 
         $receipt = $checkout->handle(
+            $request->user(),
             $validated['items'],
             (int) ($validated['discount_paisa'] ?? 0),
             (int) ($validated['cash_tendered_paisa'] ?? 0),

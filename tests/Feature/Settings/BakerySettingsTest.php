@@ -33,14 +33,14 @@ function staffPayload(array $overrides = []): array
 }
 
 it('opens each tab only for the roles allowed to use it', function (string $user, array $allowed) {
-    foreach (['business', 'branches', 'receipt', 'tax', 'payments', 'staff', 'preferences'] as $tab) {
+    foreach (['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'staff', 'preferences'] as $tab) {
         $this->actingAs(demoUser($user))
             ->get("/settings?tab={$tab}")
             ->assertStatus(in_array($tab, $allowed, true) ? 200 : 403);
     }
 })->with([
-    'owner' => ['owner', ['business', 'branches', 'receipt', 'tax', 'payments', 'staff', 'preferences']],
-    'manager' => ['manager1', ['branches', 'receipt', 'payments', 'preferences']],
+    'owner' => ['owner', ['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'staff', 'preferences']],
+    'manager' => ['manager1', ['branches', 'receipt', 'payments', 'cash', 'preferences']],
     'cashier' => ['cashier1', ['preferences']],
 ]);
 
@@ -234,6 +234,8 @@ it('adds VAT on top or takes it out of the price', function (bool $included, int
     $this->actingAs(demoUser('owner'))->put('/settings/tax', ['vat_rate' => '7.5', 'prices_include_vat' => $included])->assertSessionHasNoErrors();
     $product = DB::table('products')->where('sku', 'BRD-001')->value('id');
 
+    openCash(demoUser('cashier1'), demoBranch('BR01'));
+
     // Milk Bread is 80.00 in this branch: 2 × 80.00 − 10.00 = 150.00.
     $uuid = $this->actingAs(demoUser('cashier1'))->postJson('/api/v1/pos/sales', [
         'items' => [['product_id' => $product, 'quantity' => 2]],
@@ -253,6 +255,7 @@ it('adds VAT on top or takes it out of the price', function (bool $included, int
 
 it('takes a wallet payment with its TrxID and refuses a disabled method', function () {
     $cashier = demoUser('cashier1');
+    openCash($cashier, demoBranch('BR01'));
     $payload = [
         'items' => [['product_id' => DB::table('products')->where('sku', 'BRD-001')->value('id'), 'quantity' => 1]],
         'payment_method' => 'bkash',

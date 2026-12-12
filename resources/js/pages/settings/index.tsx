@@ -3,9 +3,12 @@ import { BranchesTab } from '@/components/settings/branches-tab';
 import type { BranchesData } from '@/components/settings/branches-tab';
 import { BusinessTab } from '@/components/settings/business-tab';
 import type { BusinessData } from '@/components/settings/business-tab';
+import { CashTab } from '@/components/settings/cash-tab';
+import type { CashData } from '@/components/settings/cash-tab';
 import { PaymentsTab } from '@/components/settings/payments-tab';
 import type { PaymentsData } from '@/components/settings/payments-tab';
 import { PreferencesTab } from '@/components/settings/preferences-tab';
+import type { PreferencesData } from '@/components/settings/preferences-tab';
 import { ReceiptTab } from '@/components/settings/receipt-tab';
 import type { ReceiptData } from '@/components/settings/receipt-tab';
 import { StaffTab } from '@/components/settings/staff-tab';
@@ -20,8 +23,9 @@ type Props =
     | { tab: 'receipt'; data: ReceiptData }
     | { tab: 'tax'; data: TaxData }
     | { tab: 'payments'; data: PaymentsData }
+    | { tab: 'cash'; data: CashData }
     | { tab: 'staff'; data: StaffData }
-    | { tab: 'preferences'; data: null };
+    | { tab: 'preferences'; data: PreferencesData };
 
 export default function Settings(props: Props) {
     return (
@@ -44,10 +48,12 @@ function Tab({ tab, data }: Props) {
             return <TaxTab data={data} />;
         case 'payments':
             return <PaymentsTab data={data} />;
+        case 'cash':
+            return <CashTab data={data} />;
         case 'staff':
             return <StaffTab data={data} />;
         case 'preferences':
-            return <PreferencesTab />;
+            return <PreferencesTab data={data} />;
     }
 }
 

@@ -12,15 +12,22 @@ import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, formatMoney, t, toAsciiDigits } from '@/lib/i18n';
 import { usePosCart } from '@/pos/cart-store';
 import type { CartLine } from '@/pos/cart-store';
-import { cartTotals, MAX_AMOUNT_PAISA, parsePaisa } from '@/pos/totals';
+import { MAX_AMOUNT_PAISA, parsePaisa } from '@/lib/money';
+import { cartTotals } from '@/pos/totals';
 import type { PosCatalog, PosReceipt } from '@/pos/types';
 
 type CartPanelProps = {
     catalog: PosCatalog;
     onCompleted: (receipt: PosReceipt) => void;
+    /** The shift was closed somewhere else, for example by a manager. */
+    onShiftMissing: () => void;
 };
 
-export function CartPanel({ catalog, onCompleted }: CartPanelProps) {
+export function CartPanel({
+    catalog,
+    onCompleted,
+    onShiftMissing,
+}: CartPanelProps) {
     const items = usePosCart((state) => state.items);
     const clearCart = usePosCart((state) => state.clearCart);
 
@@ -72,6 +79,7 @@ export function CartPanel({ catalog, onCompleted }: CartPanelProps) {
                         items={items}
                         catalog={catalog}
                         onCompleted={onCompleted}
+                        onShiftMissing={onShiftMissing}
                     />
                 </>
             )}
@@ -84,6 +92,7 @@ function CheckoutForm({
     items,
     catalog,
     onCompleted,
+    onShiftMissing,
 }: CartPanelProps & { items: CartLine[] }) {
     const currency = catalog.tenant.currency_code;
     const clearCart = usePosCart((state) => state.clearCart);
@@ -145,6 +154,10 @@ function CheckoutForm({
             clearCart();
             onCompleted(receipt as PosReceipt);
         } catch (failure) {
+            if (failure instanceof HttpError && failure.errors.shift) {
+                onShiftMissing();
+            }
+
             setError(
                 failure instanceof HttpError
                     ? failure.message

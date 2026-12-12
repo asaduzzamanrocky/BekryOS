@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $tenant_id
  * @property int $branch_id
+ * @property int|null $shift_id
  * @property string $uuid
  * @property string $invoice_no
  * @property string $subtotal
@@ -29,6 +30,7 @@ class Sale extends Model
 
     protected $fillable = [
         'branch_id',
+        'shift_id',
         'uuid',
         'invoice_no',
         'subtotal',

@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\CashMovementType;
+use App\Enums\PaymentMethod;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\TenantContext;
@@ -93,6 +95,7 @@ it('accepts only ASCII numbers from the POS and prints the receipt in the branch
         'cash_tendered_paisa' => 100000,
     ])->assertUnprocessable();
 
+    openCash($cashier, $branch);
     $uuid = $this->actingAs($cashier)->postJson('/api/v1/pos/sales', [
         'items' => [['product_id' => $product->id, 'quantity' => 2]],
         'cash_tendered_paisa' => 10_000_000,
@@ -140,6 +143,12 @@ it('has a Bangla translation for every text in the code', function () {
                     $missing[] = "{$file->getFilename()}: {$key}";
                 }
             }
+        }
+    }
+
+    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases()] as $case) {
+        if (! isset($translations[$case->text()])) {
+            $missing[] = $case->text();
         }
     }
 

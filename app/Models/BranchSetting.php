@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $receipt_language
  * @property bool $show_logo
  * @property bool $show_vat
+ * @property string $cash_out_limit
  * @property array<string, array{enabled?: bool, number?: string|null, account_type?: string|null}>|null $payment_methods
  */
 class BranchSetting extends Model
@@ -38,6 +39,7 @@ class BranchSetting extends Model
         'show_logo',
         'show_vat',
         'payment_methods',
+        'cash_out_limit',
     ];
 
     protected $attributes = [
@@ -45,6 +47,7 @@ class BranchSetting extends Model
         'receipt_language' => 'en',
         'show_logo' => true,
         'show_vat' => true,
+        'cash_out_limit' => '1000.00',
     ];
 
     protected function casts(): array
@@ -54,6 +57,7 @@ class BranchSetting extends Model
             'show_logo' => 'boolean',
             'show_vat' => 'boolean',
             'payment_methods' => 'array',
+            'cash_out_limit' => 'decimal:2',
         ];
     }
 

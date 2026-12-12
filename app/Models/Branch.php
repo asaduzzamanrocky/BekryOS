@@ -21,6 +21,12 @@ class Branch extends Model
         'timezone',
     ];
 
+    /** A branch can sell only with an open register, so it always starts with one. */
+    protected static function booted(): void
+    {
+        static::created(fn (Branch $branch) => $branch->registers()->create(['name' => 'Register 1']));
+    }
+
     /** @return BelongsTo<Tenant, $this> */
     public function tenant(): BelongsTo
     {
@@ -31,6 +37,12 @@ class Branch extends Model
     public function settings(): HasOne
     {
         return $this->hasOne(BranchSetting::class)->withDefault();
+    }
+
+    /** @return HasMany<CashRegister, $this> */
+    public function registers(): HasMany
+    {
+        return $this->hasMany(CashRegister::class);
     }
 
     /** @return HasMany<Sale, $this> */

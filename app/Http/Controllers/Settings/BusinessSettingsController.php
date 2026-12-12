@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Settings\StoreLogo;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\CashShift;
 use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\Tenant;
@@ -26,7 +27,8 @@ class BusinessSettingsController extends Controller
     /** Past invoices are in the old currency, so it is fixed after the first sale. */
     public static function currencyLocked(Tenant $tenant): bool
     {
-        return Sale::query()->where('tenant_id', $tenant->getKey())->exists();
+        return Sale::query()->where('tenant_id', $tenant->getKey())->exists()
+            || CashShift::query()->where('tenant_id', $tenant->getKey())->exists();
     }
 
     public function update(Request $request, TenantContext $context): RedirectResponse

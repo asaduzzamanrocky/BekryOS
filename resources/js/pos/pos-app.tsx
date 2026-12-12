@@ -5,16 +5,23 @@ import { MoneyText } from '@/components/money-text';
 import { Button } from '@/components/ui/button';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, t } from '@/lib/i18n';
+import type { ClosedShift } from '@/components/cash/close-shift-modal';
 import { CartPanel } from '@/pos/cart-panel';
 import { usePosCart } from '@/pos/cart-store';
-import { PosHeader } from '@/pos/pos-header';
+import { CashMenu, ShiftClosedDialog } from '@/pos/cash-menu';
+import { OpenShiftModal } from '@/pos/open-shift-modal';
+import { leavePos, PosHeader } from '@/pos/pos-header';
 import { ProductBrowser } from '@/pos/product-browser';
 import { SaleCompleted } from '@/pos/sale-completed';
 import type { PosCatalog, PosReceipt } from '@/pos/types';
+import { useShift } from '@/pos/use-shift';
+import type { ShiftState } from '@/pos/use-shift';
 
 export default function PosApp() {
     const [catalog, setCatalog] = useState<PosCatalog | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const shift = useShift();
+    const error = loadError ?? shift.error;
 
     useEffect(() => {
         const controller = new AbortController();
@@ -40,12 +47,12 @@ export default function PosApp() {
         return () => controller.abort();
     }, []);
 
-    if (loadError) {
+    if (error) {
         return (
             <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4">
                 <EmptyState
                     title={t('POS unavailable')}
-                    description={loadError}
+                    description={error}
                     icon={ShoppingBag}
                     action={
                         <Button onClick={() => window.location.reload()}>
@@ -57,7 +64,7 @@ export default function PosApp() {
         );
     }
 
-    if (!catalog) {
+    if (!catalog || !shift.state) {
         return (
             <main className="flex min-h-screen items-center justify-center">
                 <p
@@ -74,23 +81,68 @@ export default function PosApp() {
         );
     }
 
-    return <PosScreen catalog={catalog} />;
+    return (
+        <PosScreen
+            catalog={catalog}
+            shift={shift.state}
+            reloadShift={shift.reload}
+        />
+    );
 }
 
-function PosScreen({ catalog }: { catalog: PosCatalog }) {
+function PosScreen({
+    catalog,
+    shift,
+    reloadShift,
+}: {
+    catalog: PosCatalog;
+    shift: ShiftState;
+    reloadShift: () => Promise<void>;
+}) {
+    const currency = catalog.tenant.currency_code;
+    const [closed, setClosed] = useState<ClosedShift | null>(null);
     const [receipt, setReceipt] = useState<PosReceipt | null>(null);
 
     return (
         <main className="min-h-screen bg-background p-4 max-lg:pb-24 md:p-6 md:max-lg:pb-24">
             <div className="mx-auto max-w-[1600px] space-y-5">
-                <PosHeader branch={catalog.branch} />
+                <PosHeader branch={catalog.branch}>
+                    {shift.shift && (
+                        <CashMenu
+                            state={shift}
+                            shift={shift.shift}
+                            currencyCode={currency}
+                            onClosed={(result) => {
+                                setClosed(result);
+                                void reloadShift();
+                            }}
+                        />
+                    )}
+                </PosHeader>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_420px]">
                     <ProductBrowser catalog={catalog} />
-                    <CartPanel catalog={catalog} onCompleted={setReceipt} />
+                    <CartPanel
+                        catalog={catalog}
+                        onCompleted={setReceipt}
+                        onShiftMissing={() => void reloadShift()}
+                    />
                 </div>
             </div>
-            <CartShortcut currencyCode={catalog.tenant.currency_code} />
+            <CartShortcut currencyCode={currency} />
             <SaleCompleted receipt={receipt} onClose={() => setReceipt(null)} />
+            <ShiftClosedDialog
+                result={closed}
+                currencyCode={currency}
+                onClose={() => setClosed(null)}
+            />
+            <OpenShiftModal
+                key={shift.shift?.id ?? 'none'}
+                open={shift.shift === null && closed === null}
+                registers={shift.registers}
+                currencyCode={currency}
+                onLeave={() => void leavePos()}
+                onOpened={reloadShift}
+            />
         </main>
     );
 }

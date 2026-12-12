@@ -1,8 +1,11 @@
 <?php
 
+use App\Actions\Cash\OpenShift;
 use App\Models\Branch;
+use App\Models\CashShift;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -60,4 +63,13 @@ function demoBranch(string $code): Branch
 function demoTenant(): Tenant
 {
     return Tenant::query()->where('name', 'Sweet Crumbs Bakery')->firstOrFail();
+}
+
+/** Sales need an open shift, so most POS tests start with this. */
+function openCash(User $user, Branch $branch, int $openingPaisa = 0): CashShift
+{
+    $context = app(TenantContext::class);
+    $context->set($branch->tenant, $branch);
+
+    return app(OpenShift::class)->handle($user, (int) $branch->registers()->min('id'), $openingPaisa);
 }

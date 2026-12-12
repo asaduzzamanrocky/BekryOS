@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Banknote,
     CakeSlice,
     LayoutGrid,
     ReceiptText,
@@ -38,7 +39,14 @@ export function AppSidebar() {
               ]
             : []),
         ...(can.viewReports
-            ? [{ title: t('Sales'), href: '/sales', icon: ReceiptText }]
+            ? [
+                  { title: t('Sales'), href: '/sales', icon: ReceiptText },
+                  {
+                      title: t('Cash shifts'),
+                      href: '/cash-shifts',
+                      icon: Banknote,
+                  },
+              ]
             : []),
         { title: t('Settings'), href: '/settings', icon: Settings },
     ];

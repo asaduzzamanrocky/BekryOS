@@ -24,6 +24,7 @@ class SettingsController extends Controller
         'receipt' => 'manage-branches',
         'tax' => 'manage-business',
         'payments' => 'manage-branches',
+        'cash' => 'manage-branches',
         'staff' => 'manage-business',
         'preferences' => null,
     ];
@@ -54,8 +55,12 @@ class SettingsController extends Controller
                 'receipt' => $this->receipt($user, $context->tenantOrFail()),
                 'tax' => $this->tax($context->tenantOrFail()),
                 'payments' => $this->payments($user, $context->tenantOrFail()),
+                'cash' => $this->cash($user, $context->tenantOrFail()),
                 'staff' => $this->staff($user, $context->tenantOrFail()),
-                default => null,
+                // Only people who may approve things need a PIN.
+                'preferences' => ['has_approval_pin' => $user->can('manage-branches')
+                    ? $this->hasApprovalPin($user, $context->tenantOrFail())
+                    : null],
             },
         ]);
     }
@@ -134,6 +139,27 @@ class SettingsController extends Controller
                 ])
                 ->values(),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function cash(User $user, Tenant $tenant): array
+    {
+        return [
+            'currency_code' => $tenant->currency_code,
+            'branches' => $user->accessibleBranches($tenant)
+                ->load(['settings', 'registers' => fn ($query) => $query->orderBy('id')])
+                ->map(fn (Branch $branch): array => [
+                    ...$branch->only(['id', 'name']),
+                    'cash_out_limit' => $branch->settings->cash_out_limit,
+                    'registers' => $branch->registers->map->only(['id', 'name', 'is_active']),
+                ])
+                ->values(),
+        ];
+    }
+
+    private function hasApprovalPin(User $user, Tenant $tenant): bool
+    {
+        return $user->tenants()->whereKey($tenant->getKey())->wherePivotNotNull('approval_pin')->exists();
     }
 
     /** @return array<string, mixed> */

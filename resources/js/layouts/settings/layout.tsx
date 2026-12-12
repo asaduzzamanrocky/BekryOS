@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Building2,
+    Calculator,
     Percent,
     Printer,
     ShieldCheck,
@@ -62,6 +63,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             href: '/settings?tab=payments',
             label: t('Payment methods'),
             icon: Banknote,
+            visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=cash',
+            label: t('Cash register'),
+            icon: Calculator,
             visible: can.manageBranches,
         },
         {

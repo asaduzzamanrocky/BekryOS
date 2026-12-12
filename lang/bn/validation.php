@@ -158,6 +158,15 @@ return [
     'uuid' => ':attribute একটি সঠিক UUID হতে হবে।',
 
     'attributes' => [
+        'amount_paisa' => 'টাকার পরিমাণ',
+        'approver_id' => 'ম্যানেজার',
+        'cash_out_limit' => 'সীমা',
+        'counted_cash_paisa' => 'গোনা নগদ',
+        'notes' => 'নোট',
+        'opening_cash_paisa' => 'শুরুর নগদ',
+        'pin' => 'পিন',
+        'reason' => 'কারণ',
+        'register_id' => 'রেজিস্টার',
         'address' => 'ঠিকানা',
         'bangla_digits' => 'বাংলা অঙ্ক',
         'bin_number' => 'BIN নম্বর',

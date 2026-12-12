@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,9 +53,9 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // Sales and cash records name the people who made them, so the owner
-        // removes staff from the Staff tab instead.
-        abort_if($user->tenants()->exists(), 403);
+        // Cash records name the people who made them, so those accounts are kept
+        // and the owner removes staff from the Staff tab instead.
+        abort_if($user->tenants()->exists() || $this->isInCashRecords($user), 403);
 
         Auth::logout();
 
@@ -63,5 +65,13 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function isInCashRecords(User $user): bool
+    {
+        $id = $user->getKey();
+
+        return DB::table('cash_shifts')->where('opened_by', $id)->orWhere('closed_by', $id)->orWhere('approved_by', $id)->exists()
+            || DB::table('cash_movements')->where('created_by', $id)->orWhere('approved_by', $id)->exists();
     }
 }

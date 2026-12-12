@@ -5,6 +5,8 @@ const statusStyles = {
     active: 'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
     completed:
         'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    open: 'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    review: 'border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
     pending:
         'border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
     cancelled:
@@ -15,6 +17,8 @@ const statusStyles = {
 const statusLabels: Record<keyof typeof statusStyles, string> = {
     active: 'Active',
     completed: 'Completed',
+    open: 'Open',
+    review: 'Needs approval',
     pending: 'Pending',
     cancelled: 'Cancelled',
     inactive: 'Inactive',

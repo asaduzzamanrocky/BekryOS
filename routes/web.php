@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActiveBranchController;
+use App\Http\Controllers\CashShiftController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LanguageController;
@@ -35,6 +36,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->only(['index', 'store', 'update', 'destroy']);
         Route::resource('products', ProductController::class)
             ->only(['index', 'store', 'update', 'destroy']);
+    });
+
+    Route::get('cash-shifts', [CashShiftController::class, 'index'])
+        ->middleware('can:view-reports')
+        ->name('cash-shifts.index');
+    Route::prefix('cash-shifts/{shift}')->name('cash-shifts.')->whereNumber('shift')->group(function () {
+        Route::get('/', [CashShiftController::class, 'show'])->can('view', 'shift')->name('show');
+        Route::get('report', [CashShiftController::class, 'report'])->can('view', 'shift')->name('report');
+        Route::post('close', [CashShiftController::class, 'close'])->can('close', 'shift')->name('close');
+        Route::post('approve', [CashShiftController::class, 'approve'])->can('approve', 'shift')->name('approve');
     });
 
     Route::get('sales', [SaleController::class, 'index'])

@@ -2,14 +2,17 @@
 
 namespace App\Actions\Sales;
 
+use App\Enums\CashMovementType;
 use App\Enums\PaymentMethod;
 use App\Models\Branch;
+use App\Models\CashShift;
 use App\Models\DeviceSequence;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\User;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
@@ -30,6 +33,7 @@ class CheckoutSale
      * @return array<string, mixed>
      */
     public function handle(
+        User $seller,
         array $items,
         int $discountPaisa,
         int $cashTenderedPaisa,
@@ -40,6 +44,7 @@ class CheckoutSale
         $items = $this->mergeDuplicateLines($items);
 
         return DB::transaction(function () use (
+            $seller,
             $items,
             $discountPaisa,
             $cashTenderedPaisa,
@@ -54,6 +59,19 @@ class CheckoutSale
                 ->whereKey($currentBranch->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            // Locked until the sale is stored, so the shift cannot close halfway through it.
+            $shift = CashShift::query()
+                ->where('branch_id', $branch->getKey())
+                ->where('open_user_id', $seller->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($shift === null) {
+                throw ValidationException::withMessages([
+                    'shift' => __('Open the cash register before you continue.'),
+                ]);
+            }
 
             if (! $branch->settings->accepts($method)) {
                 throw ValidationException::withMessages([
@@ -166,6 +184,7 @@ class CheckoutSale
 
             $sale = Sale::create([
                 'branch_id' => $branch->getKey(),
+                'shift_id' => $shift->getKey(),
                 'uuid' => (string) Str::uuid(),
                 'invoice_no' => $invoiceNo,
                 'subtotal' => Money::fromPaisa($subtotalPaisa),
@@ -204,6 +223,16 @@ class CheckoutSale
                 'change_amount' => Money::fromPaisa($changePaisa),
                 'currency_code' => $tenant->currency_code,
             ]);
+
+            if ($method === PaymentMethod::Cash) {
+                $shift->movements()->create([
+                    'branch_id' => $branch->getKey(),
+                    'sale_id' => $sale->getKey(),
+                    'type' => CashMovementType::Sale,
+                    'amount' => Money::fromPaisa($totalPaisa),
+                    'created_by' => $seller->getKey(),
+                ]);
+            }
 
             return [
                 'uuid' => $sale->uuid,
