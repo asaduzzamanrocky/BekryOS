@@ -47,6 +47,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A refused form must not leave secrets behind in the session.
+        $exceptions->dontFlash(['credentials', 'pin', 'pin_confirmation']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

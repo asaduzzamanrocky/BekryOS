@@ -33,14 +33,14 @@ function staffPayload(array $overrides = []): array
 }
 
 it('opens each tab only for the roles allowed to use it', function (string $user, array $allowed) {
-    foreach (['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'staff', 'preferences'] as $tab) {
+    foreach (['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'delivery', 'staff', 'preferences'] as $tab) {
         $this->actingAs(demoUser($user))
             ->get("/settings?tab={$tab}")
             ->assertStatus(in_array($tab, $allowed, true) ? 200 : 403);
     }
 })->with([
-    'owner' => ['owner', ['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'staff', 'preferences']],
-    'manager' => ['manager1', ['branches', 'receipt', 'payments', 'cash', 'preferences']],
+    'owner' => ['owner', ['business', 'branches', 'receipt', 'tax', 'payments', 'cash', 'delivery', 'staff', 'preferences']],
+    'manager' => ['manager1', ['branches', 'receipt', 'payments', 'cash', 'delivery', 'preferences']],
     'cashier' => ['cashier1', ['preferences']],
 ]);
 

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\DeliveryPartner;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantContext;
@@ -25,6 +27,7 @@ class SettingsController extends Controller
         'tax' => 'manage-business',
         'payments' => 'manage-branches',
         'cash' => 'manage-branches',
+        'delivery' => 'manage-branches',
         'staff' => 'manage-business',
         'preferences' => null,
     ];
@@ -56,6 +59,7 @@ class SettingsController extends Controller
                 'tax' => $this->tax($context->tenantOrFail()),
                 'payments' => $this->payments($user, $context->tenantOrFail()),
                 'cash' => $this->cash($user, $context->tenantOrFail()),
+                'delivery' => $this->delivery($user, $context->tenantOrFail()),
                 'staff' => $this->staff($user, $context->tenantOrFail()),
                 // Only people who may approve things need a PIN.
                 'preferences' => ['has_approval_pin' => $user->can('manage-branches')
@@ -152,6 +156,33 @@ class SettingsController extends Controller
                     ...$branch->only(['id', 'name']),
                     'cash_out_limit' => $branch->settings->cash_out_limit,
                     'registers' => $branch->registers->map->only(['id', 'name', 'is_active']),
+                ])
+                ->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function delivery(User $user, Tenant $tenant): array
+    {
+        $drivers = array_filter(DeliveryDriver::cases(), fn (DeliveryDriver $driver): bool => $driver !== DeliveryDriver::Manual);
+
+        return [
+            'currency_code' => $tenant->currency_code,
+            'branches' => $user->accessibleBranches($tenant)
+                ->load(['deliveryPartners', 'deliveryZones' => fn ($query) => $query->orderBy('name')])
+                ->map(fn (Branch $branch): array => [
+                    ...$branch->only(['id', 'name']),
+                    'partners' => array_values(array_map(function (DeliveryDriver $driver) use ($branch): array {
+                        $partner = $branch->deliveryPartners->firstWhere('driver', $driver) ?? new DeliveryPartner;
+
+                        return [
+                            'driver' => $driver->value,
+                            'label' => $driver->text(),
+                            'is_enabled' => $partner->is_enabled,
+                            'saved' => $partner->credentialHints($driver->credentialFields()),
+                        ];
+                    }, $drivers)),
+                    'zones' => $branch->deliveryZones->map->only(['id', 'name', 'charge']),
                 ])
                 ->values(),
         ];

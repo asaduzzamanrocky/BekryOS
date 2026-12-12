@@ -158,6 +158,10 @@ return [
     'uuid' => ':attribute একটি সঠিক UUID হতে হবে।',
 
     'attributes' => [
+        'charge' => 'চার্জ',
+        'credentials' => 'API তথ্য',
+        'credentials.*' => 'API তথ্য',
+        'is_enabled' => 'অবস্থা',
         'amount_paisa' => 'টাকার পরিমাণ',
         'approver_id' => 'ম্যানেজার',
         'cash_out_limit' => 'সীমা',

@@ -45,6 +45,18 @@ class Branch extends Model
         return $this->hasMany(CashRegister::class);
     }
 
+    /** @return HasMany<DeliveryPartner, $this> */
+    public function deliveryPartners(): HasMany
+    {
+        return $this->hasMany(DeliveryPartner::class);
+    }
+
+    /** @return HasMany<DeliveryZone, $this> */
+    public function deliveryZones(): HasMany
+    {
+        return $this->hasMany(DeliveryZone::class);
+    }
+
     /** @return HasMany<Sale, $this> */
     public function sales(): HasMany
     {

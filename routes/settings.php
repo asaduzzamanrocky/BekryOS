@@ -4,6 +4,7 @@ use App\Http\Controllers\Settings\ApprovalPinController;
 use App\Http\Controllers\Settings\BranchController;
 use App\Http\Controllers\Settings\BusinessSettingsController;
 use App\Http\Controllers\Settings\CashRegisterController;
+use App\Http\Controllers\Settings\DeliveryController;
 use App\Http\Controllers\Settings\PreferenceController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -56,6 +57,11 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::put('settings/branches/{branch}/cash-limit', [CashRegisterController::class, 'updateLimit'])->name('cash-limit.update');
         Route::post('settings/branches/{branch}/registers', [CashRegisterController::class, 'store'])->name('registers.store');
         Route::put('settings/branches/{branch}/registers/{register}', [CashRegisterController::class, 'update'])->whereNumber('register')->name('registers.update');
+        Route::put('settings/branches/{branch}/delivery-partners/{driver}', [DeliveryController::class, 'updatePartner'])->name('delivery-partners.update');
+        Route::delete('settings/branches/{branch}/delivery-partners/{driver}', [DeliveryController::class, 'destroyPartner'])->name('delivery-partners.destroy');
+        Route::post('settings/branches/{branch}/delivery-zones', [DeliveryController::class, 'storeZone'])->name('delivery-zones.store');
+        Route::put('settings/branches/{branch}/delivery-zones/{zone}', [DeliveryController::class, 'updateZone'])->whereNumber('zone')->name('delivery-zones.update');
+        Route::delete('settings/branches/{branch}/delivery-zones/{zone}', [DeliveryController::class, 'destroyZone'])->whereNumber('zone')->name('delivery-zones.destroy');
     });
 });
 

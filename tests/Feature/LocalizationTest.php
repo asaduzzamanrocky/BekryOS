@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\CashMovementType;
+use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
 use App\Models\Product;
 use App\Models\Sale;
@@ -146,7 +147,7 @@ it('has a Bangla translation for every text in the code', function () {
         }
     }
 
-    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases()] as $case) {
+    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases()] as $case) {
         if (! isset($translations[$case->text()])) {
             $missing[] = $case->text();
         }

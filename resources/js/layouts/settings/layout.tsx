@@ -8,6 +8,7 @@ import {
     ShieldCheck,
     SlidersHorizontal,
     Store,
+    Truck,
     UserRound,
     Users,
 } from 'lucide-react';
@@ -69,6 +70,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             href: '/settings?tab=cash',
             label: t('Cash register'),
             icon: Calculator,
+            visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=delivery',
+            label: t('Delivery'),
+            icon: Truck,
             visible: can.manageBranches,
         },
         {
