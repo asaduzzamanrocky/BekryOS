@@ -158,6 +158,16 @@ return [
     'uuid' => ':attribute একটি সঠিক UUID হতে হবে।',
 
     'attributes' => [
+        'bn' => 'বাংলা লেখা',
+        'customer_name' => 'নাম',
+        'customer_phone' => 'ফোন নম্বর',
+        'driver' => 'সেবাদাতা',
+        'en' => 'ইংরেজি লেখা',
+        'enabled' => 'অবস্থা',
+        'language' => 'ভাষা',
+        'owner_phone' => 'ফোন নম্বর',
+        'sender_id' => 'সেন্ডার আইডি',
+        'summary_time' => 'সময়',
         'charge' => 'চার্জ',
         'credentials' => 'API তথ্য',
         'credentials.*' => 'API তথ্য',

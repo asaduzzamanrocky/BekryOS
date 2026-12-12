@@ -99,6 +99,8 @@ function CheckoutForm({
     const [discountInput, setDiscountInput] = useState('');
     const [cashInput, setCashInput] = useState('');
     const [reference, setReference] = useState('');
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [customerName, setCustomerName] = useState('');
     const [methodValue, setMethodValue] = useState(
         catalog.payment_methods[0]?.value,
     );
@@ -142,6 +144,8 @@ function CheckoutForm({
                     quantity,
                 })),
                 discount_paisa: discount,
+                customer_phone: toAsciiDigits(customerPhone).trim() || null,
+                customer_name: customerName.trim() || null,
                 payment_method: method.value,
                 ...(isCash
                     ? { cash_tendered_paisa: cash }
@@ -330,6 +334,46 @@ function CheckoutForm({
                         />
                     </div>
                 </div>
+            )}
+
+            {catalog.sms_receipts && (
+                <fieldset className="space-y-2">
+                    <legend className="sr-only">{t('SMS receipt')}</legend>
+                    <div className="flex items-center gap-3">
+                        <Label htmlFor="customer-phone" className="mr-auto">
+                            {t('SMS receipt to')}
+                        </Label>
+                        <Input
+                            id="customer-phone"
+                            type="tel"
+                            autoComplete="off"
+                            placeholder="01XXXXXXXXX"
+                            maxLength={30}
+                            value={customerPhone}
+                            onChange={(event) =>
+                                setCustomerPhone(event.target.value)
+                            }
+                            className="h-12 w-44"
+                        />
+                    </div>
+                    {customerPhone.trim() !== '' && (
+                        <div className="flex items-center gap-3">
+                            <Label htmlFor="customer-name" className="mr-auto">
+                                {t('Name (optional)')}
+                            </Label>
+                            <Input
+                                id="customer-name"
+                                autoComplete="off"
+                                maxLength={100}
+                                value={customerName}
+                                onChange={(event) =>
+                                    setCustomerName(event.target.value)
+                                }
+                                className="h-12 w-44"
+                            />
+                        </div>
+                    )}
+                </fieldset>
             )}
 
             <InputError

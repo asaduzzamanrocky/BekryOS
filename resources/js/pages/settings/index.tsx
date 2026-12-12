@@ -13,6 +13,8 @@ import { PreferencesTab } from '@/components/settings/preferences-tab';
 import type { PreferencesData } from '@/components/settings/preferences-tab';
 import { ReceiptTab } from '@/components/settings/receipt-tab';
 import type { ReceiptData } from '@/components/settings/receipt-tab';
+import { SmsTab } from '@/components/settings/sms-tab';
+import type { SmsData } from '@/components/settings/sms-tab';
 import { StaffTab } from '@/components/settings/staff-tab';
 import type { StaffData } from '@/components/settings/staff-tab';
 import { TaxTab } from '@/components/settings/tax-tab';
@@ -27,6 +29,7 @@ type Props =
     | { tab: 'payments'; data: PaymentsData }
     | { tab: 'cash'; data: CashData }
     | { tab: 'delivery'; data: DeliveryData }
+    | { tab: 'sms'; data: SmsData }
     | { tab: 'staff'; data: StaffData }
     | { tab: 'preferences'; data: PreferencesData };
 
@@ -55,6 +58,8 @@ function Tab({ tab, data }: Props) {
             return <CashTab data={data} />;
         case 'delivery':
             return <DeliveryTab data={data} />;
+        case 'sms':
+            return <SmsTab data={data} />;
         case 'staff':
             return <StaffTab data={data} />;
         case 'preferences':

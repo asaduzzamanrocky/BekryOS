@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
+use App\Enums\SmsDriver;
+use App\Enums\SmsTemplate;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\DeliveryPartner;
+use App\Models\SmsLog;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantContext;
+use App\Support\Display;
 use DateTimeZone;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +32,7 @@ class SettingsController extends Controller
         'payments' => 'manage-branches',
         'cash' => 'manage-branches',
         'delivery' => 'manage-branches',
+        'sms' => 'manage-business',
         'staff' => 'manage-business',
         'preferences' => null,
     ];
@@ -60,6 +65,7 @@ class SettingsController extends Controller
                 'payments' => $this->payments($user, $context->tenantOrFail()),
                 'cash' => $this->cash($user, $context->tenantOrFail()),
                 'delivery' => $this->delivery($user, $context->tenantOrFail()),
+                'sms' => $this->sms($context->tenantOrFail()),
                 'staff' => $this->staff($user, $context->tenantOrFail()),
                 // Only people who may approve things need a PIN.
                 'preferences' => ['has_approval_pin' => $user->can('manage-branches')
@@ -185,6 +191,39 @@ class SettingsController extends Controller
                     'zones' => $branch->deliveryZones->map->only(['id', 'name', 'charge']),
                 ])
                 ->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function sms(Tenant $tenant): array
+    {
+        $settings = $tenant->smsSettings;
+        $display = Display::current();
+
+        return [
+            ...$settings->only(['is_enabled', 'sender_id', 'language', 'owner_phone', 'summary_time']),
+            'driver' => $settings->driver->value,
+            'timezone' => $tenant->timezone,
+            'drivers' => array_map(fn (SmsDriver $driver): array => [
+                'value' => $driver->value,
+                'label' => __($driver->text()),
+                'available' => $driver->isAvailable(),
+                'saved' => (object) $settings->credentialHints($driver->credentialFields()),
+            ], SmsDriver::cases()),
+            'templates' => array_map(fn (SmsTemplate $template): array => [
+                'key' => $template->value,
+                'label' => __($template->text()),
+                'hint' => __($template->hint()),
+                'placeholders' => $template->placeholders(),
+                ...$settings->template($template),
+            ], SmsTemplate::cases()),
+            'logs' => SmsLog::query()->latest('id')->paginate(10)->withQueryString()
+                ->through(fn (SmsLog $log): array => [
+                    ...$log->only(['id', 'to', 'message', 'provider_response', 'cost']),
+                    'status' => $log->status->value,
+                    'label' => __($log->template?->text() ?? 'Test SMS'),
+                    'sent_at' => $display->dateTime($log->created_at, $tenant->timezone),
+                ]),
         ];
     }
 

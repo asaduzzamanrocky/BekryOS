@@ -3,6 +3,7 @@ import {
     Banknote,
     Building2,
     Calculator,
+    MessageSquare,
     Percent,
     Printer,
     ShieldCheck,
@@ -77,6 +78,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             label: t('Delivery'),
             icon: Truck,
             visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=sms',
+            label: t('SMS'),
+            icon: MessageSquare,
+            visible: can.manageBusiness,
         },
         {
             href: '/settings?tab=staff',

@@ -39,6 +39,27 @@ class TenantContext
         $this->allBranches = null;
     }
 
+    /**
+     * Runs work for one bakery, then puts back the context that was there before.
+     * For jobs and commands, which can also run inside a web request.
+     *
+     * @template T
+     *
+     * @param  callable(Tenant): T  $work
+     * @return T
+     */
+    public function during(Tenant $tenant, callable $work): mixed
+    {
+        $previous = [$this->tenant, $this->branch, $this->allBranches];
+        $this->set($tenant);
+
+        try {
+            return $work($tenant);
+        } finally {
+            [$this->tenant, $this->branch, $this->allBranches] = $previous;
+        }
+    }
+
     public function tenant(): ?Tenant
     {
         return $this->tenant;

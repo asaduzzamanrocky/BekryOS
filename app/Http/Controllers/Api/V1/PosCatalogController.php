@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\PaymentMethod;
+use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\TenantContext;
@@ -49,6 +50,8 @@ class PosCatalogController extends Controller
                     'account_type' => $methods[$method->value]['account_type'],
                 ])
                 ->values(),
+            // Whether to ask for the customer's phone.
+            'sms_receipts' => $tenant->smsSettings->sends(SmsTemplate::SaleReceipt),
             'branch' => [
                 'id' => $branch->getKey(),
                 'name' => $branch->name,

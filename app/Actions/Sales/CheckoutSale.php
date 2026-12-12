@@ -13,6 +13,7 @@ use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Services\SmsSender;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
@@ -28,6 +29,8 @@ class CheckoutSale
 
     private const MAX_LINE_QUANTITY = 999;
 
+    public function __construct(private readonly SmsSender $sms) {}
+
     /**
      * @param  array<int, array{product_id: int, quantity: int}>  $items
      * @return array<string, mixed>
@@ -40,10 +43,13 @@ class CheckoutSale
         TenantContext $context,
         PaymentMethod $method = PaymentMethod::Cash,
         ?string $reference = null,
+        ?string $customerName = null,
+        ?string $customerPhone = null,
     ): array {
         $items = $this->mergeDuplicateLines($items);
 
-        return DB::transaction(function () use (
+        $sale = null;
+        $receipt = DB::transaction(function () use (
             $seller,
             $items,
             $discountPaisa,
@@ -51,6 +57,9 @@ class CheckoutSale
             $context,
             $method,
             $reference,
+            $customerName,
+            $customerPhone,
+            &$sale,
         ): array {
             $tenant = $context->tenantOrFail();
             $currentBranch = $context->branchOrFail();
@@ -196,6 +205,8 @@ class CheckoutSale
                 'currency_code' => $tenant->currency_code,
                 'status' => 'completed',
                 'sold_at' => now()->utc(),
+                'customer_name' => $customerName,
+                'customer_phone' => $customerPhone,
             ]);
 
             foreach ($lineItems as $lineItem) {
@@ -260,6 +271,13 @@ class CheckoutSale
                 'change_paisa' => $changePaisa,
             ];
         }, attempts: 5);
+
+        // The sale is already done, so a problem with the SMS must not look like a failed sale.
+        if ($sale instanceof Sale) {
+            rescue(fn () => $this->sms->saleReceipt($sale));
+        }
+
+        return $receipt;
     }
 
     /**

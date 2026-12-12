@@ -3,6 +3,8 @@
 use App\Enums\CashMovementType;
 use App\Enums\DeliveryDriver;
 use App\Enums\PaymentMethod;
+use App\Enums\SmsDriver;
+use App\Enums\SmsTemplate;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\TenantContext;
@@ -147,9 +149,15 @@ it('has a Bangla translation for every text in the code', function () {
         }
     }
 
-    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases()] as $case) {
+    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases(), ...SmsDriver::cases(), ...SmsTemplate::cases()] as $case) {
         if (! isset($translations[$case->text()])) {
             $missing[] = $case->text();
+        }
+    }
+
+    foreach (SmsTemplate::cases() as $template) {
+        if (! isset($translations[$template->hint()])) {
+            $missing[] = $template->hint();
         }
     }
 

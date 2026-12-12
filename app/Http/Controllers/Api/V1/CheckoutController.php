@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Sales\CheckoutSale;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
+use App\Rules\Phone;
 use App\Services\TenantContext;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +31,8 @@ class CheckoutController extends Controller
                 Rule::requiredIf($method === PaymentMethod::Cash),
                 'integer', 'min:0', 'max:999999999999',
             ],
+            'customer_name' => ['nullable', 'string', 'max:100'],
+            'customer_phone' => ['nullable', 'string', 'max:30', new Phone],
         ], [
             'payment_reference.required' => __('Enter the TrxID from the customer’s payment.'),
         ]);
@@ -41,6 +45,8 @@ class CheckoutController extends Controller
             $context,
             $method ?? PaymentMethod::Cash,
             $validated['payment_reference'] ?? null,
+            $validated['customer_name'] ?? null,
+            PhoneNumber::normalize($validated['customer_phone'] ?? null),
         );
 
         return response()->json($receipt, JsonResponse::HTTP_CREATED);

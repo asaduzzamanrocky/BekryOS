@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string $total
  * @property string $currency_code
  * @property string $status
+ * @property string|null $customer_name
+ * @property string|null $customer_phone
  * @property Carbon $sold_at
  * @property Tenant $tenant
  * @property Branch $branch
@@ -42,6 +44,8 @@ class Sale extends Model
         'currency_code',
         'status',
         'sold_at',
+        'customer_name',
+        'customer_phone',
     ];
 
     protected function casts(): array

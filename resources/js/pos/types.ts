@@ -34,6 +34,7 @@ export type PosCatalog = {
     /** Basis points: 7.5% is 750. */
     tax: { basis_points: number; included: boolean };
     payment_methods: PosPaymentMethod[];
+    sms_receipts: boolean;
     categories: PosCategory[];
     products: PosProduct[];
 };

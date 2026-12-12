@@ -28,6 +28,12 @@ class Tenant extends Model
         return $this->hasOne(TenantSetting::class)->withDefault();
     }
 
+    /** @return HasOne<SmsSetting, $this> */
+    public function smsSettings(): HasOne
+    {
+        return $this->hasOne(SmsSetting::class)->withDefault();
+    }
+
     /** @return BelongsToMany<User, $this, Pivot, 'pivot'> */
     public function users(): BelongsToMany
     {

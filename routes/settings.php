@@ -9,6 +9,7 @@ use App\Http\Controllers\Settings\PreferenceController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SettingsController;
+use App\Http\Controllers\Settings\SmsController;
 use App\Http\Controllers\Settings\StaffController;
 use App\Models\Branch;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
         Route::post('settings/logo', [BusinessSettingsController::class, 'storeLogo'])->name('logo.store');
         Route::delete('settings/logo', [BusinessSettingsController::class, 'destroyLogo'])->name('logo.destroy');
         Route::put('settings/tax', [BusinessSettingsController::class, 'updateTax'])->name('tax.update');
+        Route::put('settings/sms', [SmsController::class, 'update'])->name('sms.update');
+        Route::put('settings/sms/templates/{template}', [SmsController::class, 'updateTemplate'])->name('sms.template');
+        Route::post('settings/sms/test', [SmsController::class, 'test'])->middleware('throttle:5,1')->name('sms.test');
         Route::post('settings/staff', [StaffController::class, 'store'])->name('staff.store');
         Route::put('settings/staff/{member}', [StaffController::class, 'update'])->whereNumber('member')->name('staff.update');
         Route::delete('settings/staff/{member}', [StaffController::class, 'destroy'])->whereNumber('member')->name('staff.destroy');
