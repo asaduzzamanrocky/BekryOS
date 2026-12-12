@@ -14,7 +14,7 @@ class CheckoutController extends Controller
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.product_id' => ['required', 'integer', 'distinct'],
+            'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'discount_paisa' => ['sometimes', 'required', 'integer', 'min:0', 'max:999999999999'],
             'cash_tendered_paisa' => ['required', 'integer', 'min:0', 'max:999999999999'],

@@ -21,6 +21,8 @@ class CheckoutSale
 
     private const MAX_AMOUNT_PAISA = 999_999_999_999;
 
+    private const MAX_LINE_QUANTITY = 999;
+
     /**
      * @param  array<int, array{product_id: int, quantity: int}>  $items
      * @return array<string, mixed>
@@ -31,6 +33,8 @@ class CheckoutSale
         int $cashTenderedPaisa,
         TenantContext $context,
     ): array {
+        $items = $this->mergeDuplicateLines($items);
+
         return DB::transaction(function () use (
             $items,
             $discountPaisa,
@@ -197,5 +201,31 @@ class CheckoutSale
                 'change_paisa' => $changePaisa,
             ];
         }, attempts: 5);
+    }
+
+    /**
+     * Combine repeated products into one line so each product is priced and stored once.
+     *
+     * @param  array<int, array{product_id: int, quantity: int}>  $items
+     * @return array<int, array{product_id: int, quantity: int}>
+     */
+    private function mergeDuplicateLines(array $items): array
+    {
+        $merged = [];
+
+        foreach ($items as $item) {
+            $productId = (int) $item['product_id'];
+            $quantity = ($merged[$productId]['quantity'] ?? 0) + (int) $item['quantity'];
+
+            if ($quantity > self::MAX_LINE_QUANTITY) {
+                throw ValidationException::withMessages([
+                    'items' => 'A product quantity cannot exceed '.self::MAX_LINE_QUANTITY.' per sale.',
+                ]);
+            }
+
+            $merged[$productId] = ['product_id' => $productId, 'quantity' => $quantity];
+        }
+
+        return array_values($merged);
     }
 }

@@ -120,3 +120,40 @@ it('rolls back the sequence, sale, items, and payment when an item insert fails'
         ->and(Payment::query()->count())->toBe(0)
         ->and(DeviceSequence::query()->count())->toBe(0);
 });
+
+it('merges duplicate product lines into one sale item', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+
+    $this->actingAs($user)
+        ->postJson('/api/v1/pos/sales', [
+            'items' => [
+                ['product_id' => $product->getKey(), 'quantity' => 2],
+                ['product_id' => $product->getKey(), 'quantity' => 3],
+            ],
+            'cash_tendered_paisa' => 50000,
+        ])
+        ->assertCreated()
+        ->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.quantity', 5)
+        ->assertJsonPath('total_paisa', 50000);
+
+    expect(SaleItem::query()->count())->toBe(1)
+        ->and(SaleItem::query()->firstOrFail()->quantity)->toBe(5);
+});
+
+it('rejects duplicate lines whose merged quantity exceeds the line limit', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+
+    $this->actingAs($user)
+        ->postJson('/api/v1/pos/sales', [
+            'items' => [
+                ['product_id' => $product->getKey(), 'quantity' => 999],
+                ['product_id' => $product->getKey(), 'quantity' => 1],
+            ],
+            'cash_tendered_paisa' => 999999999,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('items');
+
+    expect(Sale::query()->count())->toBe(0);
+});
