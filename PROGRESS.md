@@ -5,7 +5,7 @@
 | Part | Status | Verified |
 | --- | --- | --- |
 | 1. Sidebar menus | In progress | Grouped sidebar structure added; links and permissions need final wiring as modules are implemented. |
-| 2. Accounting | Not started | Not implemented. |
+| 2. Accounting | Partial | Tenant/branch account and immutable journal foundations added; POS sales post to asset/sales accounts. Expense and transfer endpoints exist; reports/export need completion. |
 | 3. Delivery workflow | Existing settings only | Courier settings exist; POS order workflow and COD settlement are not implemented. |
 | 4. Production, batches & expiry | Not started | No stock ledger or production batch models exist. |
 | 5. Daily stock | Not started | Not implemented. |

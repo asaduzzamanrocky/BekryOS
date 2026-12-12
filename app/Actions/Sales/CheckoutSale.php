@@ -13,7 +13,9 @@ use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Models\AccountingAccount;
 use App\Services\SmsSender;
+use App\Services\Accounting;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
@@ -29,7 +31,7 @@ class CheckoutSale
 
     private const MAX_LINE_QUANTITY = 999;
 
-    public function __construct(private readonly SmsSender $sms) {}
+    public function __construct(private readonly SmsSender $sms, private readonly Accounting $accounting) {}
 
     /**
      * @param  array<int, array{product_id: int, quantity: int}>  $items
@@ -234,6 +236,69 @@ class CheckoutSale
                 'change_amount' => Money::fromPaisa($changePaisa),
                 'currency_code' => $tenant->currency_code,
             ]);
+
+            $assetSubtype = match ($method) {
+                PaymentMethod::Cash => 'cash',
+                PaymentMethod::Card => 'bank',
+                PaymentMethod::Bkash => 'mobile_wallet',
+                PaymentMethod::Nagad => 'mobile_wallet',
+                PaymentMethod::Rocket => 'mobile_wallet',
+            };
+            $assetAccount = AccountingAccount::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('branch_id', $branch->id)
+                ->where('subtype', $assetSubtype)
+                ->when($method !== PaymentMethod::Cash && $method !== PaymentMethod::Card,
+                    fn ($query) => $query->where('name', $method->text()))
+                ->first();
+            if (! $assetAccount) {
+                $assetAccount = AccountingAccount::create([
+                    'tenant_id' => $tenant->id,
+                    'branch_id' => $branch->id,
+                    'code' => match ($method) {
+                        PaymentMethod::Cash => '1000',
+                        PaymentMethod::Card => '1010',
+                        PaymentMethod::Bkash => '1020',
+                        PaymentMethod::Nagad => '1030',
+                        PaymentMethod::Rocket => '1040',
+                    },
+                    'name' => match ($method) {
+                        PaymentMethod::Cash => 'Cash',
+                        PaymentMethod::Card => 'Bank',
+                        PaymentMethod::Bkash => 'bKash',
+                        PaymentMethod::Nagad => 'Nagad',
+                        PaymentMethod::Rocket => 'Rocket',
+                    },
+                    'type' => 'Asset',
+                    'subtype' => $assetSubtype,
+                    'is_cash' => true,
+                    'is_active' => true,
+                ]);
+            }
+            $salesAccount = AccountingAccount::firstOrCreate([
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+                'code' => '4000',
+            ], [
+                'name' => 'Sales Revenue',
+                'type' => 'Income',
+                'subtype' => 'sales',
+                'is_cash' => false,
+                'is_active' => true,
+            ]);
+            $amount = Money::fromPaisa($totalPaisa);
+            $this->accounting->post(
+                $tenant->id,
+                $branch->id,
+                $seller->id,
+                'sale',
+                $sale->id,
+                'POS sale '.$sale->invoice_no,
+                [
+                    ['account_id' => $assetAccount->id, 'debit' => $amount],
+                    ['account_id' => $salesAccount->id, 'credit' => $amount],
+                ],
+            );
 
             if ($method === PaymentMethod::Cash) {
                 $shift->movements()->create([

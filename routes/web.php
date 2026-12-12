@@ -9,6 +9,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosReceiptController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\AccountsController;
 use Illuminate\Support\Facades\Route;
 
 // Guests are sent on to the login page.
@@ -51,6 +52,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sales', [SaleController::class, 'index'])
         ->middleware('can:view-reports')
         ->name('sales.index');
+    Route::middleware('can:view-reports')->group(function () {
+        Route::get('accounts', [AccountsController::class, 'index'])->name('accounts.index');
+        Route::post('accounts/expenses', [AccountsController::class, 'expense'])->name('accounts.expenses.store');
+        Route::post('accounts/transfers', [AccountsController::class, 'transfer'])->name('accounts.transfers.store');
+    });
 });
 
 require __DIR__.'/settings.php';
