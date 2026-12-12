@@ -1,4 +1,4 @@
-import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/empty-state';
@@ -11,6 +11,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { PaymentReferenceDialog } from '@/pos/payment-reference-dialog';
 import { SplitPaymentEditor } from '@/pos/split-payment-editor';
 import type { SplitPaymentDraft } from '@/pos/split-payment-editor';
+import {
+    DeliveryDetailsDialog,
+    type DeliveryDraft,
+} from '@/pos/delivery-details-dialog';
 import { useShortcut } from '@/hooks/use-shortcut';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, formatMoney, t, toAsciiDigits } from '@/lib/i18n';
@@ -110,6 +114,30 @@ function CheckoutForm({
     const [customerPhone, setCustomerPhone] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [sendSms, setSendSms] = useState(false);
+    const [orderType, setOrderType] = useState<
+        'walk_in' | 'pickup' | 'delivery'
+    >('walk_in');
+    const [deliveryDialogOpen, setDeliveryDialogOpen] = useState(false);
+    const [deliveryConfirmed, setDeliveryConfirmed] = useState(false);
+    const [deliveryErrors, setDeliveryErrors] = useState<
+        Record<string, string>
+    >({});
+    const [delivery, setDelivery] = useState<DeliveryDraft>(() => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+        return {
+            customerName: '',
+            customerPhone: '',
+            address: '',
+            zoneId: null,
+            scheduledDate: date,
+            timeSlot:
+                catalog.delivery_time_slots.length === 0 ? t('Any time') : '',
+            note: '',
+            paymentMode: 'paid',
+        };
+    });
     const [methodValue, setMethodValue] = useState(
         catalog.payment_methods[0]?.value,
     );
@@ -119,14 +147,23 @@ function CheckoutForm({
     const method = catalog.payment_methods.find(
         ({ value }) => value === methodValue,
     );
-    const isCash = !splitEnabled && method?.type === 'cash';
+    const receiptPhone =
+        orderType === 'delivery' ? delivery.customerPhone : customerPhone;
+    const isCod = orderType === 'delivery' && delivery.paymentMode === 'cod';
+    const isCash = !isCod && !splitEnabled && method?.type === 'cash';
+    const deliveryZone = catalog.delivery_zones.find(
+        ({ id }) => id === delivery.zoneId,
+    );
+    const deliveryCharge =
+        orderType === 'delivery' ? (deliveryZone?.charge_paisa ?? 0) : 0;
     const discount = parsePaisa(discountInput);
     const cash = parsePaisa(cashInput);
-    const { subtotal, vat, total } = cartTotals(
-        items,
-        discount ?? 0,
-        catalog.tax,
-    );
+    const {
+        subtotal,
+        vat,
+        total: goodsTotal,
+    } = cartTotals(items, discount ?? 0, catalog.tax);
+    const total = goodsTotal + deliveryCharge;
     const discountInvalid = discount === null || discount > subtotal;
     const splitFee = splitRows.reduce((sum, row) => {
         const rowMethod = catalog.payment_methods.find(
@@ -140,11 +177,13 @@ function CheckoutForm({
                 : 0)
         );
     }, 0);
-    const fee = splitEnabled
-        ? splitFee
-        : method?.customer_pays_fee
-          ? Math.round((total * method.fee_percent) / 100)
-          : 0;
+    const fee = isCod
+        ? 0
+        : splitEnabled
+          ? splitFee
+          : method?.customer_pays_fee
+            ? Math.round((total * method.fee_percent) / 100)
+            : 0;
     const splitBaseTotal = splitRows.reduce(
         (sum, row) => sum + (parsePaisa(row.amount) ?? 0),
         0,
@@ -177,16 +216,25 @@ function CheckoutForm({
         !processing &&
         !discountInvalid &&
         !overLimit &&
-        (splitEnabled ? splitValid : method !== undefined) &&
+        (orderType !== 'delivery' ||
+            (deliveryConfirmed &&
+                delivery.customerName.trim() !== '' &&
+                delivery.customerPhone.trim() !== '' &&
+                delivery.address.trim() !== '' &&
+                deliveryZone !== undefined &&
+                delivery.scheduledDate !== '' &&
+                delivery.timeSlot !== '')) &&
+        (isCod || (splitEnabled ? splitValid : method !== undefined)) &&
         (splitEnabled || !isCash || (cash !== null && cash >= amountDue)) &&
-        (!sendSms || toAsciiDigits(customerPhone).trim() !== '') &&
-        (splitEnabled ||
+        (!sendSms || toAsciiDigits(receiptPhone).trim() !== '') &&
+        (isCod ||
+            splitEnabled ||
             !method?.requires_trx_id ||
             (reference.trim() !== '' &&
                 toAsciiDigits(senderNumber).replace(/\D/g, '').length >= 11));
 
     async function pay() {
-        if (!canPay || (!method && !splitEnabled)) {
+        if (!canPay || (!method && !splitEnabled && !isCod)) {
             return;
         }
 
@@ -200,15 +248,33 @@ function CheckoutForm({
                     quantity,
                 })),
                 discount_paisa: discount,
-                customer_phone: toAsciiDigits(customerPhone).trim() || null,
-                customer_name: customerName.trim() || null,
+                customer_phone: toAsciiDigits(receiptPhone).trim() || null,
+                customer_name:
+                    (orderType === 'delivery'
+                        ? delivery.customerName
+                        : customerName
+                    ).trim() || null,
                 send_sms: sendSms,
                 sms_phone: sendSms
-                    ? toAsciiDigits(customerPhone).trim() || null
+                    ? toAsciiDigits(receiptPhone).trim() || null
                     : null,
-                payment_method: splitEnabled
-                    ? splitRows[0].method
-                    : method?.value,
+                order_type: orderType,
+                payment_mode:
+                    orderType === 'delivery' ? delivery.paymentMode : 'paid',
+                ...(orderType === 'delivery'
+                    ? {
+                          delivery_address: delivery.address.trim(),
+                          delivery_zone_id: delivery.zoneId,
+                          delivery_scheduled_at: delivery.scheduledDate,
+                          delivery_time_slot: delivery.timeSlot,
+                          delivery_note: delivery.note.trim() || null,
+                      }
+                    : {}),
+                payment_method: isCod
+                    ? 'cod'
+                    : splitEnabled
+                      ? splitRows[0].method
+                      : method?.value,
                 ...(splitEnabled
                     ? {
                           payments: splitRows.map((row) => ({
@@ -238,11 +304,33 @@ function CheckoutForm({
                 onShiftMissing();
             }
 
-            setError(
-                failure instanceof HttpError
-                    ? failure.message
-                    : t('Something went wrong. Please try again.'),
+            const fieldErrors =
+                failure instanceof HttpError ? failure.fieldErrors() : {};
+            const deliveryFields = [
+                'customer_name',
+                'customer_phone',
+                'delivery_address',
+                'delivery_zone_id',
+                'delivery_scheduled_at',
+                'delivery_time_slot',
+            ];
+            const deliveryFieldErrors = Object.fromEntries(
+                Object.entries(fieldErrors).filter(([field]) =>
+                    deliveryFields.includes(field),
+                ),
             );
+            if (Object.keys(deliveryFieldErrors).length > 0) {
+                setDeliveryErrors(deliveryFieldErrors);
+                setDeliveryConfirmed(false);
+                setDeliveryDialogOpen(true);
+                setError(undefined);
+            } else {
+                setError(
+                    failure instanceof HttpError
+                        ? failure.message
+                        : t('Something went wrong. Please try again.'),
+                );
+            }
             setProcessing(false);
         }
     }
@@ -265,6 +353,57 @@ function CheckoutForm({
                     void pay();
                 }}
             >
+                <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium">
+                        {t('Order type')}
+                    </legend>
+                    <div className="grid grid-cols-3 gap-2">
+                        {(
+                            [
+                                ['walk_in', t('Walk-in')],
+                                ['pickup', t('Pickup')],
+                                ['delivery', t('Delivery')],
+                            ] as const
+                        ).map(([type, label]) => (
+                            <Button
+                                key={type}
+                                type="button"
+                                variant={
+                                    orderType === type ? 'default' : 'outline'
+                                }
+                                className="min-h-12 px-2"
+                                onClick={() => {
+                                    setOrderType(type);
+                                    if (type === 'delivery') {
+                                        setDeliveryDialogOpen(true);
+                                    } else {
+                                        setDeliveryConfirmed(false);
+                                    }
+                                }}
+                            >
+                                {type === 'delivery' && (
+                                    <Truck
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                )}
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                    {orderType === 'delivery' && (
+                        <Button
+                            type="button"
+                            variant="link"
+                            className="min-h-11 px-0"
+                            onClick={() => setDeliveryDialogOpen(true)}
+                        >
+                            {deliveryConfirmed
+                                ? t('Edit delivery details')
+                                : t('Enter delivery details')}
+                        </Button>
+                    )}
+                </fieldset>
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
                         {t('Subtotal')}
@@ -323,6 +462,15 @@ function CheckoutForm({
                         currencyCode={currency}
                     />
                 </div>
+                {deliveryCharge > 0 && (
+                    <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{t('Delivery charge')}</span>
+                        <MoneyText
+                            amountPaisa={deliveryCharge}
+                            currencyCode={currency}
+                        />
+                    </div>
+                )}
                 {fee > 0 && (
                     <div className="flex justify-between text-sm text-muted-foreground">
                         <span>{t('Payment fee')}</span>
@@ -330,45 +478,54 @@ function CheckoutForm({
                     </div>
                 )}
 
-                <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                        type="checkbox"
-                        checked={splitEnabled}
-                        onChange={(event) => {
-                            const enabled = event.target.checked;
-                            setSplitEnabled(enabled);
-                            if (enabled) {
-                                const first =
-                                    catalog.payment_methods[0]?.value ?? '';
-                                const second =
-                                    catalog.payment_methods[1]?.value ?? first;
-                                const firstPaisa = Math.floor(total / 2);
-                                setSplitRows([
-                                    {
-                                        id: Date.now(),
-                                        method: first,
-                                        amount: (firstPaisa / 100).toFixed(2),
-                                        reference: '',
-                                        senderNumber: '',
-                                    },
-                                    {
-                                        id: Date.now() + 1,
-                                        method: second,
-                                        amount: (
-                                            (total - firstPaisa) /
-                                            100
-                                        ).toFixed(2),
-                                        reference: '',
-                                        senderNumber: '',
-                                    },
-                                ]);
-                            }
-                        }}
-                    />
-                    {t('Split payment')}
-                </label>
+                {!isCod && (
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={splitEnabled}
+                            onChange={(event) => {
+                                const enabled = event.target.checked;
+                                setSplitEnabled(enabled);
+                                if (enabled) {
+                                    const first =
+                                        catalog.payment_methods[0]?.value ?? '';
+                                    const second =
+                                        catalog.payment_methods[1]?.value ??
+                                        first;
+                                    const firstPaisa = Math.floor(total / 2);
+                                    setSplitRows([
+                                        {
+                                            id: Date.now(),
+                                            method: first,
+                                            amount: (firstPaisa / 100).toFixed(
+                                                2,
+                                            ),
+                                            reference: '',
+                                            senderNumber: '',
+                                        },
+                                        {
+                                            id: Date.now() + 1,
+                                            method: second,
+                                            amount: (
+                                                (total - firstPaisa) /
+                                                100
+                                            ).toFixed(2),
+                                            reference: '',
+                                            senderNumber: '',
+                                        },
+                                    ]);
+                                }
+                            }}
+                        />
+                        {t('Split payment')}
+                    </label>
+                )}
 
-                {splitEnabled ? (
+                {isCod ? (
+                    <p className="rounded-lg bg-muted p-3 text-sm">
+                        {t('The customer will pay the rider on delivery.')}
+                    </p>
+                ) : splitEnabled ? (
                     <SplitPaymentEditor
                         methods={catalog.payment_methods}
                         rows={splitRows}
@@ -456,7 +613,7 @@ function CheckoutForm({
                     </div>
                 )}
 
-                {!splitEnabled && method?.requires_trx_id && (
+                {!isCod && !splitEnabled && method?.requires_trx_id && (
                     <Button
                         type="button"
                         variant="outline"
@@ -469,7 +626,8 @@ function CheckoutForm({
                     </Button>
                 )}
 
-                {!splitEnabled &&
+                {!isCod &&
+                    !splitEnabled &&
                     method &&
                     !isCash &&
                     !method.requires_trx_id && (
@@ -542,15 +700,26 @@ function CheckoutForm({
                                     autoComplete="off"
                                     placeholder="01XXXXXXXXX"
                                     maxLength={30}
-                                    value={customerPhone}
-                                    onChange={(event) =>
-                                        setCustomerPhone(event.target.value)
-                                    }
+                                    value={receiptPhone}
+                                    onChange={(event) => {
+                                        if (orderType === 'delivery') {
+                                            setDelivery((current) => ({
+                                                ...current,
+                                                customerPhone:
+                                                    event.target.value,
+                                            }));
+                                            setDeliveryConfirmed(false);
+                                        } else {
+                                            setCustomerPhone(
+                                                event.target.value,
+                                            );
+                                        }
+                                    }}
                                     className="h-12 w-44"
                                 />
                             </div>
                         )}
-                        {sendSms && customerPhone.trim() !== '' && (
+                        {sendSms && receiptPhone.trim() !== '' && (
                             <div className="flex items-center gap-3">
                                 <Label
                                     htmlFor="customer-name"
@@ -587,14 +756,34 @@ function CheckoutForm({
                     className="min-h-14 w-full text-base"
                 >
                     {processing && <Spinner />}
-                    {t('Pay')}
+                    {isCod ? t('Create COD order') : t('Pay')}
                     <kbd className="font-sans text-xs font-normal opacity-80 max-lg:hidden">
                         F9
                     </kbd>
                 </Button>
             </form>
+            <DeliveryDetailsDialog
+                open={deliveryDialogOpen}
+                value={delivery}
+                catalog={catalog}
+                errors={deliveryErrors}
+                onChange={(next) => {
+                    setDelivery(next);
+                    setDeliveryConfirmed(false);
+                    setDeliveryErrors({});
+                    if (next.paymentMode === 'cod') {
+                        setSplitEnabled(false);
+                    }
+                }}
+                onSave={() => {
+                    setDeliveryConfirmed(true);
+                    setDeliveryErrors({});
+                    setDeliveryDialogOpen(false);
+                }}
+                onOpenChange={setDeliveryDialogOpen}
+            />
             <PaymentReferenceDialog
-                method={splitEnabled ? undefined : method}
+                method={splitEnabled || isCod ? undefined : method}
                 open={referenceDialogOpen}
                 reference={reference}
                 senderNumber={senderNumber}

@@ -32,6 +32,7 @@ class Branch extends Model
             $accounts = [
                 ['1000', 'Cash', 'Asset', 'cash'], ['1010', 'Bank', 'Asset', 'bank'],
                 ['1020', 'bKash', 'Asset', 'mobile_wallet'], ['1030', 'Nagad', 'Asset', 'mobile_wallet'],
+                ['1100', 'COD receivable', 'Asset', 'cod_receivable'],
                 ['1040', 'Rocket', 'Asset', 'mobile_wallet'], ['1050', 'Card clearing', 'Asset', 'card_clearing'],
                 ['1200', 'Inventory', 'Asset', 'inventory'], ['2100', 'VAT payable', 'Liability', 'vat_payable'],
                 ['3000', 'Owner equity', 'Equity', 'equity'], ['4000', 'Sales revenue', 'Income', 'sales'],

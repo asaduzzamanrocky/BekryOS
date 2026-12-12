@@ -31,7 +31,7 @@ class PosSaleController extends Controller
             'sales' => $this->visible($request)
                 ->when($data['search'] ?? null, fn (Builder $query, string $search) => $query
                     ->where('invoice_no', 'like', '%'.addcslashes($search, '%_\\').'%'))
-                ->with('payments')
+                ->with(['payments', 'deliveryOrder'])
                 ->withCount('items')
                 ->latest('id')
                 ->limit(20)
@@ -42,7 +42,11 @@ class PosSaleController extends Controller
                     'sold_at' => $display->dateTime($sale->sold_at, $timezone),
                     'items_count' => $sale->items_count,
                     'total_paisa' => Money::toPaisa($sale->total),
-                    'method' => $this->paymentLabel($sale->tenant_id, (string) $sale->payments->first()?->method),
+                    'method' => $this->paymentLabel(
+                        $sale->tenant_id,
+                        (string) ($sale->payments->first()?->method
+                            ?? ($sale->deliveryOrder?->payment_mode === 'cod' ? 'cod' : '')),
+                    ),
                 ]),
         ]);
     }
@@ -81,8 +85,10 @@ class PosSaleController extends Controller
             ->where('code', $code)
             ->first();
 
-        return $method
-            ? (app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en)
-            : ucwords(str_replace('_', ' ', $code));
+        if ($method) {
+            return app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en;
+        }
+
+        return $code === 'cod' ? 'COD' : ucwords(str_replace('_', ' ', $code));
     }
 }

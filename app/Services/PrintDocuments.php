@@ -28,7 +28,7 @@ class PrintDocuments
     /** @return array{document: Document, paper: array<string, mixed>} */
     public function sale(Sale $sale): array
     {
-        $sale->loadMissing(['branch.settings', 'tenant.settings', 'payments', 'items']);
+        $sale->loadMissing(['branch.settings', 'tenant.settings', 'payments', 'items', 'deliveryOrder']);
 
         return [
             'document' => $this->receipt($sale, $sale->branch->settings->receipt_language),
@@ -168,6 +168,7 @@ class PrintDocuments
         $settings = $sale->branch->settings;
         $business = $sale->tenant->settings;
         $payment = $sale->payments->first();
+        $deliveryOrder = $sale->deliveryOrder;
         $label = $this->labels($language);
         $locale = $language === 'both' ? 'bn' : $language;
         $display = new Display($language === 'both' ? 'en' : $language, $language === 'bn');
@@ -179,6 +180,13 @@ class PrintDocuments
 
         if (Money::toPaisa($sale->discount) > 0) {
             $totals[] = ['label' => $label('Discount'), 'value' => '− '.$money($sale->discount)];
+        }
+
+        if ($deliveryOrder !== null && Money::toPaisa($deliveryOrder->delivery_charge) > 0) {
+            $totals[] = [
+                'label' => $label('Delivery charge'),
+                'value' => $money($deliveryOrder->delivery_charge),
+            ];
         }
 
         // Added VAT changes the sum, so it is never hidden.
@@ -214,6 +222,11 @@ class PrintDocuments
             if ($payment->method === 'cash') {
                 $totals[] = ['label' => $label('Change'), 'value' => $money($payment->change_amount)];
             }
+        } elseif ($deliveryOrder?->payment_mode === 'cod') {
+            $totals[] = [
+                'label' => $label('Collect on delivery'),
+                'value' => $money($deliveryOrder->cod_amount),
+            ];
         }
 
         return [

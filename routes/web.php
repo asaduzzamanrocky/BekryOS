@@ -86,6 +86,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('delivery-zones', [DeliveriesController::class, 'zones'])->name('deliveries.zones');
         Route::post('delivery-zones', [DeliveriesController::class, 'storeZone'])->name('deliveries.zones.store');
         Route::post('delivery-time-slots', [DeliveriesController::class, 'storeSlot'])->name('deliveries.slots.store');
+        Route::patch('deliveries/{order}/assignment', [DeliveriesController::class, 'assign'])->name('deliveries.assignment');
         Route::patch('deliveries/{order}/status', [DeliveriesController::class, 'updateStatus'])->name('deliveries.status');
         Route::post('deliveries/{order}/settle-cod', [DeliveriesController::class, 'settleCod'])->name('deliveries.cod.settle');
     });

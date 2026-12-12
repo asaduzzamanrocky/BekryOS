@@ -16,6 +16,9 @@ class CheckoutController extends Controller
     public function store(Request $request, TenantContext $context, CheckoutSale $checkout): JsonResponse
     {
         $methodCode = (string) $request->input('payment_method', 'cash');
+        $orderType = (string) $request->input('order_type', 'walk_in');
+        $paymentMode = (string) $request->input('payment_mode', 'paid');
+        $isCod = $orderType === 'delivery' && $paymentMode === 'cod';
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
@@ -27,21 +30,21 @@ class CheckoutController extends Controller
             ],
             'sender_number' => ['nullable', 'string', 'max:30', new Phone],
             'cash_tendered_paisa' => [
-                Rule::requiredIf(fn (): bool => $methodCode === 'cash' && ! $request->filled('payments')),
+                Rule::requiredIf(fn (): bool => $methodCode === 'cash' && ! $isCod && ! $request->filled('payments')),
                 'integer', 'min:0', 'max:999999999999',
             ],
-            'customer_name' => ['nullable', 'string', 'max:100'],
-            'customer_phone' => ['nullable', 'string', 'max:30', new Phone],
+            'customer_name' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'string', 'max:100'],
+            'customer_phone' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'string', 'max:30', new Phone],
             'order_type' => ['sometimes', Rule::in(['walk_in', 'pickup', 'delivery'])],
-            'delivery_address' => ['nullable', 'string', 'max:500'],
-            'delivery_zone_id' => ['nullable', 'integer'],
-            'delivery_scheduled_at' => ['nullable', 'date'],
-            'delivery_time_slot' => ['nullable', 'string', 'max:100'],
+            'delivery_address' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'string', 'max:500'],
+            'delivery_zone_id' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'integer'],
+            'delivery_scheduled_at' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'date'],
+            'delivery_time_slot' => [Rule::requiredIf(fn (): bool => $orderType === 'delivery'), 'nullable', 'string', 'max:100'],
             'delivery_note' => ['nullable', 'string', 'max:500'],
             'payment_mode' => ['sometimes', Rule::in(['paid', 'cod'])],
             'send_sms' => ['sometimes', 'boolean'],
             'sms_phone' => ['nullable', 'string', 'max:30', new Phone],
-            'payments' => ['sometimes', 'array', 'min:2', 'max:10'],
+            'payments' => [Rule::prohibitedIf(fn (): bool => $isCod), 'sometimes', 'array', 'min:2', 'max:10'],
             'payments.*.method' => ['required', 'string', 'max:30'],
             'payments.*.amount_paisa' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'payments.*.reference' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\- ]+$/'],

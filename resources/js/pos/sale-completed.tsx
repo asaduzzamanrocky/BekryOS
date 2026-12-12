@@ -67,6 +67,26 @@ export function SaleCompleted({
                     </span>
                 </p>
             )}
+            {receipt.delivery_charge_paisa > 0 && (
+                <p className="flex items-baseline justify-between gap-4">
+                    <span className="font-medium">{t('Delivery charge')}</span>
+                    <MoneyText
+                        amountPaisa={receipt.delivery_charge_paisa}
+                        currencyCode={receipt.currency_code}
+                    />
+                </p>
+            )}
+            {receipt.payment_method === 'cod' && (
+                <p className="flex items-baseline justify-between gap-4">
+                    <span className="font-medium">
+                        {t('Collect on delivery')}
+                    </span>
+                    <MoneyText
+                        amountPaisa={receipt.amount_due_paisa}
+                        currencyCode={receipt.currency_code}
+                    />
+                </p>
+            )}
             {texting && (
                 <SmsForm uuid={receipt.uuid} onSent={() => setTexting(false)} />
             )}

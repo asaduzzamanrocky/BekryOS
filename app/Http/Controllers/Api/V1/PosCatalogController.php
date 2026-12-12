@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
+use App\Models\DeliveryZone;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PosCatalogController extends Controller
@@ -62,6 +64,23 @@ class PosCatalogController extends Controller
                     'account_type' => $method->account_kind,
                 ])
                 ->values(),
+            'delivery_zones' => DeliveryZone::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('branch_id', $branch->id)
+                ->orderBy('name')
+                ->get()
+                ->map(fn (DeliveryZone $zone): array => [
+                    'id' => $zone->id,
+                    'name' => $zone->name,
+                    'charge_paisa' => Money::toPaisa($zone->charge),
+                ])
+                ->values(),
+            'delivery_time_slots' => DB::table('delivery_time_slots')
+                ->where('tenant_id', $tenant->id)
+                ->where('branch_id', $branch->id)
+                ->where('is_active', true)
+                ->orderBy('starts_at')
+                ->get(['id', 'name', 'starts_at', 'ends_at']),
             // Whether to ask for the customer's phone.
             'sms_receipts' => $tenant->smsSettings->sends(SmsTemplate::SaleReceipt),
             'branch' => [

@@ -22,6 +22,11 @@ class AccountResolver
         return $this->find($tenantId, $branchId, 'cash');
     }
 
+    public function codReceivable(int $tenantId, int $branchId): AccountingAccount
+    {
+        return $this->find($tenantId, $branchId, 'cod_receivable');
+    }
+
     public function payment(int $tenantId, int $branchId, string $code): AccountingAccount
     {
         $method = PaymentMethod::query()

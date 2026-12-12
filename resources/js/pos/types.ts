@@ -26,6 +26,19 @@ export type PosPaymentMethod = {
     account_type: string;
 };
 
+export type PosDeliveryZone = {
+    id: number;
+    name: string;
+    charge_paisa: number;
+};
+
+export type PosDeliveryTimeSlot = {
+    id: number;
+    name: string;
+    starts_at: string;
+    ends_at: string;
+};
+
 export type PosCatalog = {
     tenant: {
         name: string;
@@ -39,6 +52,8 @@ export type PosCatalog = {
     /** Basis points: 7.5% is 750. */
     tax: { basis_points: number; included: boolean };
     payment_methods: PosPaymentMethod[];
+    delivery_zones: PosDeliveryZone[];
+    delivery_time_slots: PosDeliveryTimeSlot[];
     sms_receipts: boolean;
     categories: PosCategory[];
     products: PosProduct[];
@@ -62,6 +77,9 @@ export type PosReceipt = {
     discount_paisa: number;
     vat_paisa: number;
     total_paisa: number;
+    delivery_charge_paisa: number;
+    payment_fee_paisa: number;
+    amount_due_paisa: number;
     payment_method: string;
     cash_tendered_paisa: number;
     change_paisa: number;

@@ -101,8 +101,42 @@ class CheckoutSale
                 ]);
             }
 
+            $orderType = $delivery['order_type'] ?? 'walk_in';
+            $paymentMode = $delivery['payment_mode'] ?? 'paid';
+            $isCod = $orderType === 'delivery' && $paymentMode === 'cod';
+            if ($paymentMode === 'cod' && ! $isCod) {
+                throw ValidationException::withMessages([
+                    'payment_mode' => __('Cash on delivery is available only for delivery orders.'),
+                ]);
+            }
+            if ($isCod && $splitPayments !== []) {
+                throw ValidationException::withMessages([
+                    'payments' => __('Cash on delivery cannot be combined with payments collected at checkout.'),
+                ]);
+            }
+
+            $deliveryZone = null;
+            $deliveryChargePaisa = 0;
+            if ($orderType === 'delivery') {
+                if (empty($delivery['zone_id'])) {
+                    throw ValidationException::withMessages([
+                        'delivery_zone_id' => __('Choose a delivery zone.'),
+                    ]);
+                }
+                $deliveryZone = DeliveryZone::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('branch_id', $branch->id)
+                    ->find((int) $delivery['zone_id']);
+                if ($deliveryZone === null) {
+                    throw ValidationException::withMessages([
+                        'delivery_zone_id' => __('Choose a delivery zone for this branch.'),
+                    ]);
+                }
+                $deliveryChargePaisa = Money::toPaisa((string) $deliveryZone->charge);
+            }
+
             $activeMethods = [];
-            if ($splitPayments === []) {
+            if (! $isCod && $splitPayments === []) {
                 $configuredMethod = $this->activeMethod($tenant->id, $branch->id, $methodCode, 'payment_method');
                 if ($configuredMethod->requires_trx_id && (blank($reference) || blank($senderNumber))) {
                     throw ValidationException::withMessages([
@@ -111,7 +145,7 @@ class CheckoutSale
                     ]);
                 }
                 $activeMethods[$methodCode] = $configuredMethod;
-            } else {
+            } elseif (! $isCod) {
                 foreach ($splitPayments as $index => $payment) {
                     $code = (string) ($payment['method'] ?? '');
                     $configuredMethod = $this->activeMethod($tenant->id, $branch->id, $code, "payments.{$index}.method");
@@ -188,11 +222,17 @@ class CheckoutSale
             }
 
             $taxSettings = $tenant->settings;
-            ['vat' => $vatPaisa, 'total' => $totalPaisa] = Vat::apply(
+            ['vat' => $vatPaisa, 'total' => $goodsTotalPaisa] = Vat::apply(
                 $subtotalPaisa - $discountPaisa,
                 Vat::basisPoints($taxSettings->vat_rate),
                 $taxSettings->prices_include_vat,
             );
+            $totalPaisa = $goodsTotalPaisa + $deliveryChargePaisa;
+            if ($totalPaisa > self::MAX_AMOUNT_PAISA) {
+                throw ValidationException::withMessages([
+                    'items' => __('The sale total exceeds the supported amount.'),
+                ]);
+            }
             if ($splitPayments !== []) {
                 $splitTotal = array_sum(array_map(fn (array $payment): int => (int) $payment['amount_paisa'], $splitPayments));
                 if ($splitTotal !== $totalPaisa) {
@@ -204,9 +244,11 @@ class CheckoutSale
 
             $allocations = [];
             $totalFeePaisa = 0;
-            $paymentRows = $splitPayments === []
-                ? [['method' => $methodCode, 'amount_paisa' => $totalPaisa, 'reference' => $reference, 'sender_number' => $senderNumber]]
-                : $splitPayments;
+            $paymentRows = $isCod
+                ? []
+                : ($splitPayments === []
+                    ? [['method' => $methodCode, 'amount_paisa' => $totalPaisa, 'reference' => $reference, 'sender_number' => $senderNumber]]
+                    : $splitPayments);
             foreach ($paymentRows as $payment) {
                 $code = (string) $payment['method'];
                 $baseAmount = (int) $payment['amount_paisa'];
@@ -227,7 +269,9 @@ class CheckoutSale
             $cashAmountPaisa = collect($allocations)->sum(fn (array $payment): int => $activeMethods[$payment['method']]->type === 'cash' ? $payment['charged_paisa'] : 0);
             $isCash = $cashAmountPaisa > 0;
 
-            if ($splitPayments !== []) {
+            if ($isCod) {
+                $cashTenderedPaisa = 0;
+            } elseif ($splitPayments !== []) {
                 $cashTenderedPaisa = $cashAmountPaisa;
             } elseif (! $isCash) {
                 $cashTenderedPaisa = $amountDuePaisa;
@@ -279,33 +323,22 @@ class CheckoutSale
                 'customer_phone' => $customerPhone,
             ]);
 
-            $orderType = $delivery['order_type'] ?? 'walk_in';
             if (in_array($orderType, ['pickup', 'delivery'], true)) {
-                $zone = null;
-                $deliveryCharge = 0;
-                if ($orderType === 'delivery' && ! empty($delivery['zone_id'])) {
-                    $zone = DeliveryZone::query()
-                        ->where('tenant_id', $tenant->id)
-                        ->where('branch_id', $branch->id)
-                        ->findOrFail((int) $delivery['zone_id']);
-                    $deliveryCharge = Money::toPaisa((string) $zone->charge);
-                }
-
                 DeliveryOrder::create([
                     'tenant_id' => $tenant->id,
                     'branch_id' => $branch->id,
                     'sale_id' => $sale->id,
-                    'zone_id' => $zone?->id,
+                    'zone_id' => $deliveryZone?->id,
                     'order_type' => $orderType,
                     'customer_name' => $customerName ?: 'Walk-in customer',
                     'customer_phone' => $customerPhone ?: '',
                     'address' => $delivery['address'] ?? null,
-                    'delivery_charge' => Money::fromPaisa($deliveryCharge),
+                    'delivery_charge' => Money::fromPaisa($deliveryChargePaisa),
                     'scheduled_at' => $delivery['scheduled_at'] ?? null,
                     'time_slot' => $delivery['time_slot'] ?? null,
                     'note' => $delivery['note'] ?? null,
-                    'payment_mode' => $delivery['payment_mode'] ?? 'paid',
-                    'cod_amount' => ($delivery['payment_mode'] ?? 'paid') === 'cod'
+                    'payment_mode' => $paymentMode,
+                    'cod_amount' => $isCod
                         ? Money::fromPaisa($totalPaisa)
                         : '0.00',
                     'status' => 'pending',
@@ -352,19 +385,29 @@ class CheckoutSale
             }
 
             $salesAccount = $this->accounts->sales($tenant->id, $branch->id);
-            $amount = Money::fromPaisa($totalPaisa);
             $saleLines = [];
-            foreach ($allocations as $payment) {
-                $assetAccount = $this->accounts->payment($tenant->id, $branch->id, $payment['method']);
-                $saleLines[] = ['account_id' => $assetAccount->id, 'debit' => Money::fromPaisa($payment['charged_paisa'])];
+            if ($isCod) {
+                $saleLines[] = [
+                    'account_id' => $this->accounts->codReceivable($tenant->id, $branch->id)->id,
+                    'debit' => Money::fromPaisa($totalPaisa),
+                ];
+            } else {
+                foreach ($allocations as $payment) {
+                    $assetAccount = $this->accounts->payment($tenant->id, $branch->id, $payment['method']);
+                    $saleLines[] = ['account_id' => $assetAccount->id, 'debit' => Money::fromPaisa($payment['charged_paisa'])];
+                }
             }
             $vatAmount = Money::fromPaisa($vatPaisa);
-            $salesAmount = $vatPaisa > 0
-                ? Money::fromPaisa($taxSettings->prices_include_vat ? $totalPaisa - $vatPaisa : $totalPaisa - $vatPaisa)
-                : $amount;
+            $salesAmount = Money::fromPaisa($goodsTotalPaisa - $vatPaisa);
             $saleLines[] = ['account_id' => $salesAccount->id, 'credit' => $salesAmount];
             if ($vatPaisa > 0) {
                 $saleLines[] = ['account_id' => $this->accounts->vat($tenant->id, $branch->id)->id, 'credit' => $vatAmount];
+            }
+            if ($deliveryChargePaisa > 0) {
+                $saleLines[] = [
+                    'account_id' => $this->accounts->delivery($tenant->id, $branch->id)->id,
+                    'credit' => Money::fromPaisa($deliveryChargePaisa),
+                ];
             }
             if ($totalFeePaisa > 0) {
                 $saleLines[] = [
@@ -387,7 +430,7 @@ class CheckoutSale
                     'branch_id' => $branch->getKey(),
                     'sale_id' => $sale->getKey(),
                     'type' => CashMovementType::Sale,
-                    'amount' => Money::fromPaisa($totalPaisa),
+                    'amount' => Money::fromPaisa($cashAmountPaisa),
                     'created_by' => $seller->getKey(),
                 ]);
             }
@@ -413,9 +456,10 @@ class CheckoutSale
                 'discount_paisa' => $discountPaisa,
                 'vat_paisa' => $vatPaisa,
                 'total_paisa' => $totalPaisa,
+                'delivery_charge_paisa' => $deliveryChargePaisa,
                 'payment_fee_paisa' => $totalFeePaisa,
                 'amount_due_paisa' => $amountDuePaisa,
-                'payment_method' => $methodCode,
+                'payment_method' => $isCod ? 'cod' : $methodCode,
                 'cash_tendered_paisa' => $cashTenderedPaisa,
                 'change_paisa' => $changePaisa,
             ];

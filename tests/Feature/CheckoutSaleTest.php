@@ -3,6 +3,9 @@
 use App\Models\AccountingAccount;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\DeliveryOrder;
+use App\Models\DeliveryRider;
+use App\Models\DeliveryZone;
 use App\Models\DeviceSequence;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -17,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -311,4 +315,210 @@ it('rejects duplicate lines whose merged quantity exceeds the line limit', funct
         ->assertJsonValidationErrors('items');
 
     expect(Sale::query()->count())->toBe(0);
+});
+
+it('creates delivery sales with the zone charge and defers COD posting until settlement', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+    $branch = app(TenantContext::class)->branchOrFail();
+    $zone = DeliveryZone::create([
+        'branch_id' => $branch->id,
+        'name' => 'Central',
+        'charge' => '25.00',
+    ]);
+
+    $uuid = $this->actingAs($user)->postJson('/api/v1/pos/sales', [
+        'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        'order_type' => 'delivery',
+        'customer_name' => 'Test Customer',
+        'customer_phone' => '01711111111',
+        'delivery_address' => '123 Test Road',
+        'delivery_zone_id' => $zone->id,
+        'delivery_scheduled_at' => now()->addDay()->toDateTimeString(),
+        'delivery_time_slot' => 'Morning',
+        'payment_mode' => 'cod',
+    ])->assertCreated()
+        ->assertJsonPath('total_paisa', 12500)
+        ->assertJsonPath('amount_due_paisa', 12500)
+        ->assertJsonPath('cash_tendered_paisa', 0)
+        ->assertJsonPath('payment_method', 'cod')
+        ->json('uuid');
+
+    $sale = Sale::where('uuid', $uuid)->firstOrFail();
+    $order = DeliveryOrder::where('sale_id', $sale->id)->firstOrFail();
+    expect($order->payment_mode)->toBe('cod')
+        ->and($order->cod_amount)->toBe('125.00')
+        ->and(Payment::where('sale_id', $sale->id)->count())->toBe(0)
+        ->and(DB::table('cash_movements')->where('sale_id', $sale->id)->count())->toBe(0);
+
+    $entryId = DB::table('accounting_entries')
+        ->where('source_type', 'sale')
+        ->where('source_id', $sale->id)
+        ->value('id');
+    $this->assertDatabaseHas('accounting_lines', [
+        'entry_id' => $entryId,
+        'account_id' => AccountingAccount::where('branch_id', $branch->id)
+            ->where('subtype', 'cod_receivable')
+            ->value('id'),
+        'debit' => '125.00',
+        'credit' => '0.00',
+    ]);
+    $this->assertDatabaseHas('accounting_lines', [
+        'entry_id' => $entryId,
+        'account_id' => AccountingAccount::where('branch_id', $branch->id)
+            ->where('subtype', 'delivery_income')
+            ->value('id'),
+        'debit' => '0.00',
+        'credit' => '25.00',
+    ]);
+
+    $cashAccount = AccountingAccount::where('branch_id', $branch->id)
+        ->where('subtype', 'cash')
+        ->firstOrFail();
+    $this->actingAs($user)
+        ->post("/deliveries/{$order->id}/settle-cod", ['account_id' => $cashAccount->id])
+        ->assertRedirect();
+    expect(DeliveryOrder::findOrFail($order->id)->cod_settled_at)->not->toBeNull();
+    $settlementId = DB::table('accounting_entries')
+        ->where('source_type', 'cod_settlement')
+        ->where('source_id', $order->id)
+        ->value('id');
+    $this->assertDatabaseHas('accounting_lines', [
+        'entry_id' => $settlementId,
+        'account_id' => $cashAccount->id,
+        'debit' => '125.00',
+        'credit' => '0.00',
+    ]);
+    $this->assertDatabaseHas('accounting_lines', [
+        'entry_id' => $settlementId,
+        'account_id' => AccountingAccount::where('branch_id', $branch->id)
+            ->where('subtype', 'cod_receivable')
+            ->value('id'),
+        'debit' => '0.00',
+        'credit' => '125.00',
+    ]);
+});
+
+it('rolls back both the sale and delivery order when delivery checkout fails', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+    $branch = app(TenantContext::class)->branchOrFail();
+    $zone = DeliveryZone::create([
+        'branch_id' => $branch->id,
+        'name' => 'Central',
+        'charge' => '25.00',
+    ]);
+    $event = 'eloquent.creating: '.SaleItem::class;
+    Event::listen($event, static function (): never {
+        throw new RuntimeException('Simulated sale item insert failure.');
+    });
+
+    try {
+        $this->actingAs($user)->postJson('/api/v1/pos/sales', [
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            'order_type' => 'delivery',
+            'customer_name' => 'Test Customer',
+            'customer_phone' => '01711111111',
+            'delivery_address' => '123 Test Road',
+            'delivery_zone_id' => $zone->id,
+            'delivery_scheduled_at' => now()->addDay()->toDateTimeString(),
+            'delivery_time_slot' => 'Morning',
+            'payment_mode' => 'cod',
+        ])->assertInternalServerError();
+    } finally {
+        Event::forget($event);
+    }
+
+    expect(Sale::count())->toBe(0)
+        ->and(DeliveryOrder::count())->toBe(0)
+        ->and(DB::table('accounting_entries')->count())->toBe(0);
+});
+
+it('rejects delivery zones from another tenant', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+    $context = app(TenantContext::class);
+    $otherTenant = Tenant::create([
+        'name' => 'Other Bakery',
+        'currency_code' => 'BDT',
+        'timezone' => 'Asia/Dhaka',
+    ]);
+    $context->set($otherTenant);
+    $otherBranch = Branch::create([
+        'code' => 'OT01',
+        'name' => 'Other Branch',
+        'timezone' => 'Asia/Dhaka',
+    ]);
+    $foreignZone = DeliveryZone::create([
+        'branch_id' => $otherBranch->id,
+        'name' => 'Foreign',
+        'charge' => '5.00',
+    ]);
+    $context->set(Tenant::where('name', 'Checkout Test Bakery')->firstOrFail());
+    $context->set(
+        Tenant::where('name', 'Checkout Test Bakery')->firstOrFail(),
+        Branch::where('code', 'CO01')->firstOrFail(),
+    );
+
+    $this->actingAs($user)->postJson('/api/v1/pos/sales', [
+        'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        'order_type' => 'delivery',
+        'customer_name' => 'Test Customer',
+        'customer_phone' => '01711111111',
+        'delivery_address' => '123 Test Road',
+        'delivery_zone_id' => $foreignZone->id,
+        'delivery_scheduled_at' => now()->addDay()->toDateTimeString(),
+        'delivery_time_slot' => 'Morning',
+        'payment_mode' => 'cod',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('delivery_zone_id');
+
+    expect(Sale::count())->toBe(0);
+});
+
+it('records delivery assignment and status changes in order history', function () {
+    [$product, $user] = createCheckoutTestCatalog();
+    $branch = app(TenantContext::class)->branchOrFail();
+    $zone = DeliveryZone::create([
+        'branch_id' => $branch->id,
+        'name' => 'Central',
+        'charge' => '25.00',
+    ]);
+    $this->actingAs($user)->postJson('/api/v1/pos/sales', [
+        'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        'order_type' => 'delivery',
+        'customer_name' => 'Test Customer',
+        'customer_phone' => '01711111111',
+        'delivery_address' => '123 Test Road',
+        'delivery_zone_id' => $zone->id,
+        'delivery_scheduled_at' => now()->addDay()->toDateTimeString(),
+        'delivery_time_slot' => 'Morning',
+        'cash_tendered_paisa' => 12500,
+    ])->assertCreated();
+    $order = DeliveryOrder::query()->firstOrFail();
+    $this->actingAs($user)
+        ->get('/deliveries')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('deliveries/index')
+            ->has('orders', 1)
+            ->has('settlementAccounts')
+            ->where('currencyCode', 'BDT'));
+    $rider = DeliveryRider::create([
+        'branch_id' => $branch->id,
+        'name' => 'Rider One',
+        'phone' => '01722222222',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user)->patch("/deliveries/{$order->id}/assignment", [
+        'assignment_type' => 'rider',
+        'rider_id' => $rider->id,
+    ])->assertRedirect();
+    $this->actingAs($user)->patch("/deliveries/{$order->id}/status", [
+        'status' => 'out_for_delivery',
+        'note' => 'Rider departed.',
+    ])->assertRedirect();
+
+    expect(DeliveryOrder::findOrFail($order->id)->rider_id)->toBe($rider->id)
+        ->and($order->history()->count())->toBe(2)
+        ->and($order->history()->latest('id')->value('status'))->toBe('out_for_delivery')
+        ->and($order->history()->latest('id')->value('note'))->toBe('Rider departed.');
 });

@@ -1,19 +1,26 @@
 import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { t } from '@/lib/i18n';
+import { DeliveryCard } from '@/pages/deliveries/delivery-card';
 import type {
     DeliveryOrderSummary,
     DeliveryRiderSummary,
+    DeliverySettlementAccount,
 } from '@/types/delivery';
+
+type Props = {
+    orders: DeliveryOrderSummary[];
+    riders: DeliveryRiderSummary[];
+    settlementAccounts: DeliverySettlementAccount[];
+    currencyCode: string;
+};
 
 export default function DeliveriesIndex({
     orders,
     riders,
-}: {
-    orders: DeliveryOrderSummary[];
-    riders: DeliveryRiderSummary[];
-}) {
+    settlementAccounts,
+    currencyCode,
+}: Props) {
     return (
         <>
             <Head title={t('Deliveries')} />
@@ -25,40 +32,22 @@ export default function DeliveriesIndex({
                 <p className="text-sm text-muted-foreground">
                     {t('Active riders')}: {riders.length}
                 </p>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {orders.map((order) => (
-                        <Card key={order.id} className="rounded-2xl">
-                            <CardHeader>
-                                <CardTitle className="text-base">
-                                    #{order.id} · {order.status}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-1 text-sm">
-                                <p className="font-medium">
-                                    {order.customer_name}
-                                </p>
-                                <p>{order.customer_phone}</p>
-                                {order.address && (
-                                    <p className="text-muted-foreground">
-                                        {order.address}
-                                    </p>
-                                )}
-                                <p>
-                                    {t('COD')}: {order.cod_amount}
-                                </p>
-                                {order.rider && (
-                                    <p>
-                                        {t('Rider')}: {order.rider.name}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-                {orders.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
+                {orders.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                         {t('No deliveries yet.')}
                     </p>
+                ) : (
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {orders.map((order) => (
+                            <DeliveryCard
+                                key={order.id}
+                                order={order}
+                                riders={riders}
+                                settlementAccounts={settlementAccounts}
+                                currencyCode={currencyCode}
+                            />
+                        ))}
+                    </div>
                 )}
             </main>
         </>
