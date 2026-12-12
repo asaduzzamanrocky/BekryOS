@@ -33,7 +33,11 @@ class EnterWorkspace
      */
     public function handle(Request $request, User $user, ?string $workspace): string
     {
-        $tenants = $user->tenants()->orderBy('tenants.id')->get();
+        $tenants = $user->activeTenants()->orderBy('tenants.id')->get();
+
+        if ($tenants->isEmpty() && $user->tenants()->exists()) {
+            $this->deny($request, __('Your account is inactive. Ask the bakery owner for access.'));
+        }
 
         // Accounts that do not belong to a bakery yet have no workspace to enter.
         if ($tenants->isEmpty() && $workspace === null) {

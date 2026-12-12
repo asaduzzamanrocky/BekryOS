@@ -3,6 +3,8 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
+import { t } from '@/lib/i18n';
+import { savePreferences } from '@/lib/preferences';
 import { cn } from '@/lib/utils';
 
 export default function AppearanceToggleTab({
@@ -12,9 +14,9 @@ export default function AppearanceToggleTab({
     const { appearance, updateAppearance } = useAppearance();
 
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'system', icon: Monitor, label: 'System' },
+        { value: 'light', icon: Sun, label: t('Light') },
+        { value: 'dark', icon: Moon, label: t('Dark') },
+        { value: 'system', icon: Monitor, label: t('System') },
     ];
 
     return (
@@ -28,7 +30,12 @@ export default function AppearanceToggleTab({
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
-                    onClick={() => updateAppearance(value)}
+                    type="button"
+                    aria-pressed={appearance === value}
+                    onClick={() => {
+                        updateAppearance(value);
+                        void savePreferences({ theme: value });
+                    }}
                     className={cn(
                         'flex min-h-11 items-center rounded-md px-3.5 py-1.5 transition-colors',
                         appearance === value

@@ -1,5 +1,12 @@
-import { Link } from '@inertiajs/react';
-import { CakeSlice, LayoutGrid, ReceiptText, Store, Tags } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    CakeSlice,
+    LayoutGrid,
+    ReceiptText,
+    Settings,
+    Store,
+    Tags,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,33 +21,28 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'Products',
-        href: '/products',
-        icon: CakeSlice,
-    },
-    {
-        title: 'Categories',
-        href: '/categories',
-        icon: Tags,
-    },
-    {
-        title: 'Sales',
-        href: '/sales',
-        icon: ReceiptText,
-    },
-];
-
 export function AppSidebar() {
+    const { can } = usePage().props;
+    const mainNavItems: NavItem[] = [
+        ...(can.viewReports
+            ? [{ title: t('Dashboard'), href: dashboard(), icon: LayoutGrid }]
+            : []),
+        ...(can.manageCatalog
+            ? [
+                  { title: t('Products'), href: '/products', icon: CakeSlice },
+                  { title: t('Categories'), href: '/categories', icon: Tags },
+              ]
+            : []),
+        ...(can.viewReports
+            ? [{ title: t('Sales'), href: '/sales', icon: ReceiptText }]
+            : []),
+        { title: t('Settings'), href: '/settings', icon: Settings },
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -58,16 +60,16 @@ export function AppSidebar() {
             <SidebarContent>
                 <NavMain items={mainNavItems} />
                 <SidebarGroup className="px-2 py-0">
-                    <SidebarGroupLabel>Checkout</SidebarGroupLabel>
+                    <SidebarGroupLabel>{t('Checkout')}</SidebarGroupLabel>
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
                                 asChild
-                                tooltip={{ children: 'Open POS' }}
+                                tooltip={{ children: t('Open POS') }}
                             >
                                 <a href="/pos">
                                     <Store aria-hidden="true" />
-                                    <span>Open POS</span>
+                                    <span>{t('Open POS')}</span>
                                 </a>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
 import { BakeryIllustration } from '@/components/bakery-illustration';
+import { BrandMark } from '@/components/brand-mark';
 import type { AuthLayoutProps } from '@/types';
 
 export default function AuthSplitLayout({
@@ -8,14 +8,18 @@ export default function AuthSplitLayout({
     title,
     description,
 }: AuthLayoutProps) {
-    const { name, bakeryName } = usePage().props;
-    const brand = bakeryName ?? name;
+    const { name, bakery } = usePage().props;
+    const brand = bakery.name ?? name;
 
     return (
         <div className="grid min-h-svh bg-background lg:grid-cols-2">
             <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand p-12 text-brand-foreground lg:flex">
                 <div className="relative flex items-center gap-3">
-                    <AppLogoIcon className="size-10 fill-current" />
+                    <BrandMark
+                        logo={bakery.logo}
+                        initials={bakery.initials}
+                        className="size-14 rounded-xl bg-brand-foreground text-xl text-brand"
+                    />
                     <span className="font-display text-3xl font-bold">
                         {brand}
                     </span>
@@ -30,7 +34,11 @@ export default function AuthSplitLayout({
             <main className="flex items-center justify-center px-4 py-8 sm:p-10">
                 <div className="w-full max-w-md space-y-6">
                     <div className="flex items-center justify-center gap-2 text-primary lg:hidden">
-                        <AppLogoIcon className="size-8 fill-current" />
+                        <BrandMark
+                            logo={bakery.logo}
+                            initials={bakery.initials}
+                            className="size-10"
+                        />
                         <span className="font-display text-xl font-bold">
                             {brand}
                         </span>

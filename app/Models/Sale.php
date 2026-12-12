@@ -33,6 +33,9 @@ class Sale extends Model
         'invoice_no',
         'subtotal',
         'discount',
+        'vat_rate',
+        'vat_amount',
+        'prices_include_vat',
         'total',
         'currency_code',
         'status',
@@ -44,6 +47,9 @@ class Sale extends Model
         return [
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
+            'vat_rate' => 'decimal:2',
+            'vat_amount' => 'decimal:2',
+            'prices_include_vat' => 'boolean',
             'total' => 'decimal:2',
             'sold_at' => 'immutable_datetime',
         ];

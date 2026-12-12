@@ -14,8 +14,8 @@ class PosReceiptController extends Controller
             ->whereIn('branch_id', $context->branchIds())
             ->where('uuid', $uuid)
             ->with([
-                'tenant',
-                'branch',
+                'branch.settings',
+                'tenant.settings',
                 'items' => fn ($query) => $query->orderBy('id'),
                 'payments',
             ])

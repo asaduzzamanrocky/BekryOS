@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { FormField } from '@/components/form-field';
 import { FormModal } from '@/components/form-modal';
+import { NativeSelect } from '@/components/native-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -110,14 +111,13 @@ export function ProductFormModal({
                     error={errors.category_id}
                 >
                     {(field) => (
-                        <select
+                        <NativeSelect
                             {...field}
                             value={form.data.category_id}
                             onChange={(event) =>
                                 form.setData('category_id', event.target.value)
                             }
                             required
-                            className="h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
                         >
                             <option value="" disabled>
                                 {categories.length === 0
@@ -129,7 +129,7 @@ export function ProductFormModal({
                                     {category.name}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelect>
                     )}
                 </FormField>
 

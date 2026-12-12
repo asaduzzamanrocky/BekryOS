@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Toaster } from '@/components/ui/sonner';
+import { initializeTheme } from '@/hooks/use-appearance';
 import PosApp from '@/pos/pos-app';
 import '../../css/app.css';
 
@@ -9,8 +11,11 @@ if (!rootElement) {
     throw new Error('POS root element is missing.');
 }
 
+initializeTheme();
+
 createRoot(rootElement).render(
     <StrictMode>
         <PosApp />
+        <Toaster />
     </StrictMode>,
 );

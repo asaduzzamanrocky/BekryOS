@@ -22,6 +22,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'canDeleteAccount' => $request->user()->tenants()->doesntExist(),
         ]);
     }
 
@@ -49,6 +50,10 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+
+        // Sales and cash records name the people who made them, so the owner
+        // removes staff from the Staff tab instead.
+        abort_if($user->tenants()->exists(), 403);
 
         Auth::logout();
 

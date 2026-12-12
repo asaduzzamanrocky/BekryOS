@@ -2,6 +2,7 @@
 
 namespace App\Actions\Sales;
 
+use App\Enums\PaymentMethod;
 use App\Models\Branch;
 use App\Models\DeviceSequence;
 use App\Models\Payment;
@@ -11,6 +12,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Services\TenantContext;
 use App\Support\Money;
+use App\Support\Vat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +34,8 @@ class CheckoutSale
         int $discountPaisa,
         int $cashTenderedPaisa,
         TenantContext $context,
+        PaymentMethod $method = PaymentMethod::Cash,
+        ?string $reference = null,
     ): array {
         $items = $this->mergeDuplicateLines($items);
 
@@ -40,6 +44,8 @@ class CheckoutSale
             $discountPaisa,
             $cashTenderedPaisa,
             $context,
+            $method,
+            $reference,
         ): array {
             $tenant = $context->tenantOrFail();
             $currentBranch = $context->branchOrFail();
@@ -48,6 +54,13 @@ class CheckoutSale
                 ->whereKey($currentBranch->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if (! $branch->settings->accepts($method)) {
+                throw ValidationException::withMessages([
+                    'payment_method' => __('This payment method is switched off for this branch.'),
+                ]);
+            }
+
             $productIds = array_column($items, 'product_id');
             $products = Product::query()
                 ->whereKey($productIds)
@@ -57,7 +70,7 @@ class CheckoutSale
 
             if ($products->count() !== count($productIds)) {
                 throw ValidationException::withMessages([
-                    'items' => 'One or more selected products are unavailable.',
+                    'items' => __('One or more selected products are unavailable.'),
                 ]);
             }
 
@@ -70,7 +83,7 @@ class CheckoutSale
 
             if ($prices->count() !== count($productIds)) {
                 throw ValidationException::withMessages([
-                    'items' => 'One or more products do not have a price for this branch.',
+                    'items' => __('One or more products do not have a price for this branch.'),
                 ]);
             }
 
@@ -83,7 +96,7 @@ class CheckoutSale
 
                 if ($product === null || $price === null) {
                     throw ValidationException::withMessages([
-                        'items' => 'One or more selected products are unavailable.',
+                        'items' => __('One or more selected products are unavailable.'),
                     ]);
                 }
 
@@ -93,7 +106,7 @@ class CheckoutSale
 
                 if ($subtotalPaisa > self::MAX_AMOUNT_PAISA) {
                     throw ValidationException::withMessages([
-                        'items' => 'The sale total exceeds the supported amount.',
+                        'items' => __('The sale total exceeds the supported amount.'),
                     ]);
                 }
 
@@ -107,15 +120,26 @@ class CheckoutSale
 
             if ($discountPaisa > $subtotalPaisa) {
                 throw ValidationException::withMessages([
-                    'discount_paisa' => 'The discount cannot exceed the subtotal.',
+                    'discount_paisa' => __('The discount cannot exceed the subtotal.'),
                 ]);
             }
 
-            $totalPaisa = $subtotalPaisa - $discountPaisa;
+            $taxSettings = $tenant->settings;
+            ['vat' => $vatPaisa, 'total' => $totalPaisa] = Vat::apply(
+                $subtotalPaisa - $discountPaisa,
+                Vat::basisPoints($taxSettings->vat_rate),
+                $taxSettings->prices_include_vat,
+            );
+
+            // Only cash is handed over and can need change. The other methods are
+            // charged for exactly the amount due.
+            if ($method !== PaymentMethod::Cash) {
+                $cashTenderedPaisa = $totalPaisa;
+            }
 
             if ($cashTenderedPaisa < $totalPaisa) {
                 throw ValidationException::withMessages([
-                    'cash_tendered_paisa' => 'Cash tendered must cover the amount due.',
+                    'cash_tendered_paisa' => __('Cash tendered must cover the amount due.'),
                 ]);
             }
 
@@ -146,6 +170,9 @@ class CheckoutSale
                 'invoice_no' => $invoiceNo,
                 'subtotal' => Money::fromPaisa($subtotalPaisa),
                 'discount' => Money::fromPaisa($discountPaisa),
+                'vat_rate' => $taxSettings->vat_rate,
+                'vat_amount' => Money::fromPaisa($vatPaisa),
+                'prices_include_vat' => $taxSettings->prices_include_vat,
                 'total' => Money::fromPaisa($totalPaisa),
                 'currency_code' => $tenant->currency_code,
                 'status' => 'completed',
@@ -170,7 +197,8 @@ class CheckoutSale
             Payment::create([
                 'branch_id' => $branch->getKey(),
                 'sale_id' => $sale->getKey(),
-                'method' => 'cash',
+                'method' => $method->value,
+                'reference' => $reference,
                 'amount' => Money::fromPaisa($totalPaisa),
                 'tendered_amount' => Money::fromPaisa($cashTenderedPaisa),
                 'change_amount' => Money::fromPaisa($changePaisa),
@@ -196,7 +224,9 @@ class CheckoutSale
                 ),
                 'subtotal_paisa' => $subtotalPaisa,
                 'discount_paisa' => $discountPaisa,
+                'vat_paisa' => $vatPaisa,
                 'total_paisa' => $totalPaisa,
+                'payment_method' => $method->value,
                 'cash_tendered_paisa' => $cashTenderedPaisa,
                 'change_paisa' => $changePaisa,
             ];
@@ -219,7 +249,7 @@ class CheckoutSale
 
             if ($quantity > self::MAX_LINE_QUANTITY) {
                 throw ValidationException::withMessages([
-                    'items' => 'A product quantity cannot exceed '.self::MAX_LINE_QUANTITY.' per sale.',
+                    'items' => __('A product quantity cannot exceed :max per sale.', ['max' => self::MAX_LINE_QUANTITY]),
                 ]);
             }
 

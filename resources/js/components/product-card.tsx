@@ -6,6 +6,7 @@ type ProductCardProps = {
     name: string;
     category: string;
     pricePaisa: number;
+    currencyCode?: string;
     imageUrl?: string | null;
     action?: ReactNode;
 };
@@ -14,6 +15,7 @@ export function ProductCard({
     name,
     category,
     pricePaisa,
+    currencyCode,
     imageUrl,
     action,
 }: ProductCardProps) {
@@ -32,14 +34,17 @@ export function ProductCard({
                     </div>
                 )}
             </div>
-            <div className="space-y-2 p-4">
+            <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
                 <p className="text-xs font-medium text-muted-foreground">
                     {category}
                 </p>
-                <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-medium">{name}</h3>
-                    <MoneyText amountPaisa={pricePaisa} />
-                </div>
+                <h3 className="font-medium">{name}</h3>
+                <p className="mt-auto">
+                    <MoneyText
+                        amountPaisa={pricePaisa}
+                        currencyCode={currencyCode}
+                    />
+                </p>
                 {action}
             </div>
         </Card>

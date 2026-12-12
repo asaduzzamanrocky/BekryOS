@@ -1,78 +1,148 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Banknote,
+    Building2,
+    Percent,
+    Printer,
+    ShieldCheck,
+    SlidersHorizontal,
+    Store,
+    UserRound,
+    Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
+import { PageHeader } from '@/components/page-header';
+import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
-];
+type SettingsTab = {
+    href: string;
+    label: string;
+    icon: LucideIcon;
+    visible: boolean;
+};
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const page = usePage();
+    const { can, tab } = page.props;
+    const nav = useRef<HTMLElement>(null);
+    const current =
+        typeof tab === 'string'
+            ? `/settings?tab=${tab}`
+            : page.url.split('?')[0];
+
+    const tabs: SettingsTab[] = [
+        {
+            href: '/settings?tab=business',
+            label: t('Business'),
+            icon: Building2,
+            visible: can.manageBusiness,
+        },
+        {
+            href: '/settings?tab=branches',
+            label: t('Branches'),
+            icon: Store,
+            visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=receipt',
+            label: t('Receipt & printer'),
+            icon: Printer,
+            visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=tax',
+            label: t('Tax'),
+            icon: Percent,
+            visible: can.manageBusiness,
+        },
+        {
+            href: '/settings?tab=payments',
+            label: t('Payment methods'),
+            icon: Banknote,
+            visible: can.manageBranches,
+        },
+        {
+            href: '/settings?tab=staff',
+            label: t('Staff'),
+            icon: Users,
+            visible: can.manageBusiness,
+        },
+        {
+            href: '/settings?tab=preferences',
+            label: t('Preferences'),
+            icon: SlidersHorizontal,
+            visible: true,
+        },
+        {
+            href: '/settings/profile',
+            label: t('Profile'),
+            icon: UserRound,
+            visible: true,
+        },
+        {
+            href: '/settings/security',
+            label: t('Security'),
+            icon: ShieldCheck,
+            visible: true,
+        },
+    ];
+
+    // On phones the tabs scroll sideways, so bring the current one into view.
+    useEffect(() => {
+        const active = nav.current?.querySelector<HTMLElement>(
+            '[aria-current="page"]',
+        );
+
+        if (nav.current && active) {
+            nav.current.scrollLeft = active.offsetLeft - 16;
+        }
+    }, [current]);
 
     return (
-        <div className="px-4 py-6">
-            <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+        <main className="space-y-6 p-4 md:p-8">
+            <PageHeader
+                title={t('Settings')}
+                description={t('Your bakery, your branches and your account.')}
             />
+            <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+                <nav
+                    ref={nav}
+                    aria-label={t('Settings')}
+                    className="relative -mx-4 flex gap-1 overflow-x-auto px-4 pb-2 md:-mx-8 md:px-8 lg:mx-0 lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-visible lg:p-0"
+                >
+                    {tabs
+                        .filter(({ visible }) => visible)
+                        .map(({ href, label, icon: Icon }) => {
+                            const active = href === current;
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
-                    >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
+                            return (
+                                <Link
+                                    key={href}
+                                    href={href}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={cn(
+                                        'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
+                                        active
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                                     )}
-                                    {item.title}
+                                >
+                                    <Icon
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {label}
                                 </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-
-                <Separator className="my-6 lg:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
+                            );
+                        })}
+                </nav>
+                <div className="min-w-0 flex-1 space-y-6 lg:max-w-3xl">
+                    {children}
                 </div>
             </div>
-        </div>
+        </main>
     );
 }

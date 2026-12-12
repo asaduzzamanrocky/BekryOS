@@ -8,17 +8,14 @@ export type CartLine = {
 
 type CartState = {
     items: CartLine[];
-    discountPaisa: number;
     addProduct: (product: PosProduct) => void;
     decreaseQuantity: (productId: number) => void;
     removeProduct: (productId: number) => void;
-    setDiscountPaisa: (amount: number) => void;
     clearCart: () => void;
 };
 
 export const usePosCart = create<CartState>((set) => ({
     items: [],
-    discountPaisa: 0,
     addProduct: (product) =>
         set((state) => {
             const existing = state.items.find(
@@ -52,7 +49,5 @@ export const usePosCart = create<CartState>((set) => ({
         set((state) => ({
             items: state.items.filter((item) => item.product.id !== productId),
         })),
-    setDiscountPaisa: (amount) =>
-        set({ discountPaisa: Math.max(0, Math.trunc(amount)) }),
-    clearCart: () => set({ items: [], discountPaisa: 0 }),
+    clearCart: () => set({ items: [] }),
 }));

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -29,6 +30,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property-read Pivot|null $pivot
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,8 +45,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function tenants(): BelongsToMany
     {
         return $this->belongsToMany(Tenant::class, 'tenant_users')
-            ->withPivot('role')
+            ->withPivot('role', 'is_active')
             ->withTimestamps();
+    }
+
+    /**
+     * The bakeries this person may work in right now. Deactivated staff keep
+     * their membership record but lose all access.
+     *
+     * @return BelongsToMany<Tenant, $this, Pivot, 'pivot'>
+     */
+    public function activeTenants(): BelongsToMany
+    {
+        return $this->tenants()->wherePivot('is_active', true);
+    }
+
+    /** @return HasOne<UserPreference, $this> */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(UserPreference::class)->withDefault();
     }
 
     /** @return BelongsToMany<Branch, $this, Pivot, 'pivot'> */
@@ -57,12 +76,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function roleIn(Tenant $tenant): ?string
     {
-        return $this->tenants()->whereKey($tenant->getKey())->value('tenant_users.role');
+        return $this->activeTenants()->whereKey($tenant->getKey())->value('tenant_users.role');
     }
 
     public function isAdminOf(Tenant $tenant): bool
     {
         return in_array($this->roleIn($tenant), ['owner', 'admin'], true);
+    }
+
+    /** Owners everywhere, managers within the branches granted to them. */
+    public function managesIn(Tenant $tenant): bool
+    {
+        return in_array($this->roleIn($tenant), ['owner', 'admin', 'manager'], true);
     }
 
     /**

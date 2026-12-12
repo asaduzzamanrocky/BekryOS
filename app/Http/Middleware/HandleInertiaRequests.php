@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\LoginWorkspaces;
+use App\Services\Branding;
 use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -39,10 +39,21 @@ class HandleInertiaRequests extends Middleware
     {
         $context = app(TenantContext::class);
         $tenant = $context->tenant();
+        $branding = app(Branding::class);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'can' => [
+                'manageBusiness' => $request->user()?->can('manage-business') ?? false,
+                'manageBranches' => $request->user()?->can('manage-branches') ?? false,
+                'manageCatalog' => $request->user()?->can('manage-catalog') ?? false,
+                'viewReports' => $request->user()?->can('view-reports') ?? false,
+                'usePos' => $request->user()?->can('use-pos') ?? false,
+            ],
+            'preferences' => $request->user()?->preferences->only([
+                'theme', 'sound_enabled', 'sound_volume', 'bangla_digits',
+            ]),
             'auth' => [
                 'user' => $request->user(),
             ],
@@ -55,10 +66,12 @@ class HandleInertiaRequests extends Middleware
                     ->map->only(['id', 'name', 'code'])
                     ->values()
                 : [],
-            // Shown on the signed-out pages, where there is no tenant context yet.
-            'bakeryName' => $tenant === null
-                ? app(LoginWorkspaces::class)->tenant()?->name
-                : $tenant->name,
+            // Also shown on the signed-out pages, where there is no tenant context yet.
+            'bakery' => [
+                'name' => $branding->name(),
+                'logo' => $branding->logoUrl(),
+                'initials' => $branding->initials(),
+            ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

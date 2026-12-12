@@ -37,7 +37,7 @@ function signIn(string $account, mixed $workspace): TestResponse
 it('offers admin and the bakery branches from the database on the login page', function () {
     $this->get('/login')->assertInertia(fn ($page) => $page
         ->component('auth/login')
-        ->where('bakeryName', 'Sweet Crumbs Bakery')
+        ->where('bakery.name', 'Sweet Crumbs Bakery')
         ->has('workspaces', 3)
         ->where('workspaces.0.value', 'admin')
         ->where('workspaces.1', ['value' => 'branch:'.shopId('BR01'), 'label' => 'Shop 1', 'name' => 'Barishal Sadar'])
@@ -200,9 +200,9 @@ it('switches the owner between one branch and all branches', function () {
 });
 
 it('ignores an all branches session flag for anyone but an owner', function () {
-    $cashier = User::query()->where('email', 'cashier1@bakeryos.test')->firstOrFail();
+    $manager = User::query()->where('email', 'manager1@bakeryos.test')->firstOrFail();
 
-    $this->actingAs($cashier)
+    $this->actingAs($manager)
         ->withSession(['all_branches' => true])
         ->get('/dashboard')
         ->assertInertia(fn ($page) => $page

@@ -1,3 +1,4 @@
+import type { Preferences } from '@/lib/preferences';
 import type { Auth } from '@/types/auth';
 import type { BranchOption, TenantSummary } from '@/types/tenant';
 
@@ -17,7 +18,19 @@ declare module '@inertiajs/core' {
             branches: BranchOption[];
             allBranches: boolean;
             canSwitchBranch: boolean;
-            bakeryName: string | null;
+            bakery: {
+                name: string | null;
+                logo: string | null;
+                initials: string;
+            };
+            can: {
+                manageBusiness: boolean;
+                manageBranches: boolean;
+                manageCatalog: boolean;
+                viewReports: boolean;
+                usePos: boolean;
+            };
+            preferences: Preferences | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

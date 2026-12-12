@@ -7,13 +7,19 @@ use App\Models\SaleItem;
 use App\Services\TenantContext;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class DashboardController extends Controller
 {
-    public function index(TenantContext $context): Response
+    public function index(Request $request, TenantContext $context): Response|SymfonyResponse
     {
+        if (! $request->user()->can('view-reports')) {
+            return Inertia::location(route('pos', absolute: false));
+        }
+
         $tenant = $context->tenantOrFail();
         $branchIds = $context->branchIds();
         $localNow = now($context->timezone());

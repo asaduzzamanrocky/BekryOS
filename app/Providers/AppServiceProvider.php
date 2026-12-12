@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\Branding;
 use App\Services\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -25,6 +29,36 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureGates();
+
+        View::composer(['app', 'pos'], fn ($view) => $view->with('favicon', app(Branding::class)->faviconUrl()));
+    }
+
+    /**
+     * Roles live in `tenant_users.role`. Branch-level checks are in BranchPolicy.
+     */
+    protected function configureGates(): void
+    {
+        $admin = function (User $user): bool {
+            $tenant = app(TenantContext::class)->tenant();
+
+            return $tenant !== null && $user->isAdminOf($tenant);
+        };
+        $manager = function (User $user): bool {
+            $tenant = app(TenantContext::class)->tenant();
+
+            return $tenant !== null && $user->managesIn($tenant);
+        };
+
+        Gate::define('manage-business', $admin);
+        Gate::define('manage-branches', $manager);
+        Gate::define('manage-catalog', $manager);
+        Gate::define('view-reports', $manager);
+        Gate::define('use-pos', function (User $user): bool {
+            $tenant = app(TenantContext::class)->tenant();
+
+            return $tenant !== null && $user->roleIn($tenant) !== null;
+        });
     }
 
     /**

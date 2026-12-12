@@ -13,6 +13,14 @@ export type PosCategory = {
     name: string;
 };
 
+export type PosPaymentMethod = {
+    value: string;
+    label: string;
+    is_wallet: boolean;
+    number: string | null;
+    account_type: string;
+};
+
 export type PosCatalog = {
     tenant: {
         name: string;
@@ -23,6 +31,9 @@ export type PosCatalog = {
         name: string;
         code: string;
     };
+    /** Basis points: 7.5% is 750. */
+    tax: { basis_points: number; included: boolean };
+    payment_methods: PosPaymentMethod[];
     categories: PosCategory[];
     products: PosProduct[];
 };
@@ -43,7 +54,9 @@ export type PosReceipt = {
     }[];
     subtotal_paisa: number;
     discount_paisa: number;
+    vat_paisa: number;
     total_paisa: number;
+    payment_method: string;
     cash_tendered_paisa: number;
     change_paisa: number;
 };

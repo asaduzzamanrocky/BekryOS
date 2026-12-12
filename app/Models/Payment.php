@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $branch_id
  * @property int $sale_id
  * @property string $method
+ * @property string|null $reference
  * @property string $amount
  * @property string $tendered_amount
  * @property string $change_amount
@@ -25,6 +26,7 @@ class Payment extends Model
         'branch_id',
         'sale_id',
         'method',
+        'reference',
         'amount',
         'tendered_amount',
         'change_amount',

@@ -34,7 +34,10 @@ const getStoredAppearance = (): Appearance => {
         return 'system';
     }
 
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
+    // The server knows the signed-in person's choice, or the guest's cookie.
+    return (
+        (document.documentElement.dataset.appearance as Appearance) || 'system'
+    );
 };
 
 const isDarkMode = (appearance: Appearance): boolean => {
@@ -75,11 +78,6 @@ export function initializeTheme(): void {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
-
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
@@ -101,10 +99,7 @@ export function useAppearance(): UseAppearanceReturn {
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
+        // The cookie keeps the choice for the signed-out pages.
         setCookie('appearance', mode);
 
         applyTheme(mode);

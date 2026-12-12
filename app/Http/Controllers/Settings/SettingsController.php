@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Enums\PaymentMethod;
+use App\Enums\StaffRole;
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\TenantContext;
+use DateTimeZone;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** The single settings page. Each tab has its own permission and its own data. */
+class SettingsController extends Controller
+{
+    /** Tab => the gate that opens it, or null for everyone. */
+    public const TABS = [
+        'business' => 'manage-business',
+        'branches' => 'manage-branches',
+        'receipt' => 'manage-branches',
+        'tax' => 'manage-business',
+        'payments' => 'manage-branches',
+        'staff' => 'manage-business',
+        'preferences' => null,
+    ];
+
+    /** @return list<string> */
+    public static function tabsFor(User $user): array
+    {
+        return array_keys(array_filter(
+            self::TABS,
+            fn (?string $gate): bool => $gate === null || $user->can($gate),
+        ));
+    }
+
+    public function index(Request $request, TenantContext $context): Response
+    {
+        $user = $request->user();
+        $tabs = self::tabsFor($user);
+        $tab = $request->query('tab', $tabs[0]);
+
+        abort_unless(is_string($tab) && array_key_exists($tab, self::TABS), 404);
+        abort_unless(in_array($tab, $tabs, true), 403);
+
+        return Inertia::render('settings/index', [
+            'tab' => $tab,
+            'data' => match ($tab) {
+                'business' => $this->business($context->tenantOrFail()),
+                'branches' => $this->branches($user, $context->tenantOrFail()),
+                'receipt' => $this->receipt($user, $context->tenantOrFail()),
+                'tax' => $this->tax($context->tenantOrFail()),
+                'payments' => $this->payments($user, $context->tenantOrFail()),
+                'staff' => $this->staff($user, $context->tenantOrFail()),
+                default => null,
+            },
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function business(Tenant $tenant): array
+    {
+        $settings = $tenant->settings;
+
+        return [
+            'name' => $tenant->name,
+            'currency_code' => $tenant->currency_code,
+            'timezone' => $tenant->timezone,
+            ...$settings->only(['phone', 'email', 'address', 'bin_number']),
+            'logo_url' => $settings->logoUrl(),
+            'currencies' => BusinessSettingsController::CURRENCIES,
+            'currency_locked' => BusinessSettingsController::currencyLocked($tenant),
+            'timezones' => DateTimeZone::listIdentifiers(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function branches(User $user, Tenant $tenant): array
+    {
+        return [
+            'can_add' => $user->can('create', Branch::class),
+            'branches' => $user->accessibleBranches($tenant)
+                ->load('settings')
+                ->loadExists('sales')
+                ->map(fn (Branch $branch): array => [
+                    ...$branch->only(['id', 'name', 'code']),
+                    ...$branch->settings->only([
+                        'address', 'phone', 'opening_hours', 'receipt_header', 'receipt_footer',
+                    ]),
+                    // Invoice numbers start with the code, so it is fixed after the first sale.
+                    'code_locked' => (bool) $branch->getAttribute('sales_exists'),
+                ])
+                ->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function receipt(User $user, Tenant $tenant): array
+    {
+        return [
+            'branches' => $user->accessibleBranches($tenant)
+                ->load('settings')
+                ->map(fn (Branch $branch): array => [
+                    ...$branch->only(['id', 'name']),
+                    ...$branch->settings->only(['paper_width', 'show_logo', 'show_vat', 'receipt_footer']),
+                ])
+                ->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function tax(Tenant $tenant): array
+    {
+        return $tenant->settings->only(['vat_rate', 'prices_include_vat']);
+    }
+
+    /** @return array<string, mixed> */
+    private function payments(User $user, Tenant $tenant): array
+    {
+        return [
+            'methods' => array_map(fn (PaymentMethod $method): array => [
+                'value' => $method->value,
+                'label' => $method->label(),
+                'is_wallet' => $method->isMobileWallet(),
+            ], PaymentMethod::cases()),
+            'branches' => $user->accessibleBranches($tenant)
+                ->load('settings')
+                ->map(fn (Branch $branch): array => [
+                    ...$branch->only(['id', 'name']),
+                    'payment_methods' => $branch->settings->paymentMethodOptions(),
+                ])
+                ->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function staff(User $user, Tenant $tenant): array
+    {
+        return [
+            'roles' => array_column(StaffRole::cases(), 'value'),
+            'branches' => $user->accessibleBranches($tenant)
+                ->map(fn (Branch $branch): array => $branch->only(['id', 'name']))
+                ->values(),
+            'members' => $tenant->users()
+                ->with('branches')
+                ->withCount('tenants')
+                ->orderBy('users.name')
+                ->get()
+                ->map(fn (User $member): array => [
+                    ...$member->only(['id', 'name', 'email']),
+                    'role' => $member->pivot?->getAttribute('role'),
+                    'is_active' => (bool) $member->pivot?->getAttribute('is_active'),
+                    'branch_ids' => $member->branches->modelKeys(),
+                    'is_self' => $member->is($user),
+                    // Someone who also works for another bakery owns their own login.
+                    'login_locked' => $member->getAttribute('tenants_count') > 1,
+                ])
+                ->values(),
+        ];
+    }
+}

@@ -1,0 +1,424 @@
+import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/empty-state';
+import InputError from '@/components/input-error';
+import { MoneyText } from '@/components/money-text';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { HttpError, requestJson } from '@/lib/http';
+import { displayDigits, formatMoney, t, toAsciiDigits } from '@/lib/i18n';
+import { usePosCart } from '@/pos/cart-store';
+import type { CartLine } from '@/pos/cart-store';
+import { cartTotals, MAX_AMOUNT_PAISA, parsePaisa } from '@/pos/totals';
+import type { PosCatalog, PosReceipt } from '@/pos/types';
+
+type CartPanelProps = {
+    catalog: PosCatalog;
+    onCompleted: (receipt: PosReceipt) => void;
+};
+
+export function CartPanel({ catalog, onCompleted }: CartPanelProps) {
+    const items = usePosCart((state) => state.items);
+    const clearCart = usePosCart((state) => state.clearCart);
+
+    return (
+        <section
+            id="cart"
+            aria-label={t('Current sale')}
+            className="flex min-h-0 flex-col rounded-2xl border border-border/70 bg-card text-card-foreground shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]"
+        >
+            <div className="flex min-h-14 items-center justify-between gap-3 px-4 pt-2">
+                <h2 className="flex items-center gap-2 font-semibold">
+                    <ShoppingBag aria-hidden="true" className="size-5" />
+                    {t('Current sale')}
+                </h2>
+                {items.length > 0 && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={clearCart}
+                        className="min-h-12"
+                    >
+                        {t('Clear')}
+                    </Button>
+                )}
+            </div>
+            {items.length === 0 ? (
+                <div className="p-4">
+                    <EmptyState
+                        title={t('Cart is empty')}
+                        description={t(
+                            'Choose products from the catalog to begin a sale.',
+                        )}
+                        icon={ShoppingBag}
+                        className="px-3 py-8"
+                    />
+                </div>
+            ) : (
+                <>
+                    <ul className="min-h-28 flex-1 divide-y overflow-y-auto px-4">
+                        {items.map((item) => (
+                            <CartRow
+                                key={item.product.id}
+                                item={item}
+                                currencyCode={catalog.tenant.currency_code}
+                            />
+                        ))}
+                    </ul>
+                    <CheckoutForm
+                        items={items}
+                        catalog={catalog}
+                        onCompleted={onCompleted}
+                    />
+                </>
+            )}
+        </section>
+    );
+}
+
+/** Mounted with the first item, so every sale starts with empty fields. */
+function CheckoutForm({
+    items,
+    catalog,
+    onCompleted,
+}: CartPanelProps & { items: CartLine[] }) {
+    const currency = catalog.tenant.currency_code;
+    const clearCart = usePosCart((state) => state.clearCart);
+    const [discountInput, setDiscountInput] = useState('');
+    const [cashInput, setCashInput] = useState('');
+    const [reference, setReference] = useState('');
+    const [methodValue, setMethodValue] = useState(
+        catalog.payment_methods[0]?.value,
+    );
+    const [error, setError] = useState<string>();
+    const [processing, setProcessing] = useState(false);
+
+    const method = catalog.payment_methods.find(
+        ({ value }) => value === methodValue,
+    );
+    const isCash = method?.value === 'cash';
+    const discount = parsePaisa(discountInput);
+    const cash = parsePaisa(cashInput);
+    const { subtotal, vat, total } = cartTotals(
+        items,
+        discount ?? 0,
+        catalog.tax,
+    );
+    const discountInvalid = discount === null || discount > subtotal;
+    const cashShort = cashInput !== '' && (cash === null || cash < total);
+    const overLimit = total > MAX_AMOUNT_PAISA;
+    const canPay =
+        !processing &&
+        !discountInvalid &&
+        !overLimit &&
+        method !== undefined &&
+        (!isCash || (cash !== null && cash >= total)) &&
+        (!method.is_wallet || reference.trim() !== '');
+
+    async function pay() {
+        if (!canPay || !method) {
+            return;
+        }
+
+        setProcessing(true);
+        setError(undefined);
+
+        try {
+            const receipt = await requestJson('POST', '/api/v1/pos/sales', {
+                items: items.map(({ product, quantity }) => ({
+                    product_id: product.id,
+                    quantity,
+                })),
+                discount_paisa: discount,
+                payment_method: method.value,
+                ...(isCash
+                    ? { cash_tendered_paisa: cash }
+                    : {
+                          payment_reference:
+                              toAsciiDigits(reference).trim() || null,
+                      }),
+            });
+
+            clearCart();
+            onCompleted(receipt as PosReceipt);
+        } catch (failure) {
+            setError(
+                failure instanceof HttpError
+                    ? failure.message
+                    : t('Something went wrong. Please try again.'),
+            );
+            setProcessing(false);
+        }
+    }
+
+    return (
+        <form
+            className="space-y-3 border-t p-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                void pay();
+            }}
+        >
+            <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{t('Subtotal')}</span>
+                <MoneyText amountPaisa={subtotal} currencyCode={currency} />
+            </div>
+            <div className="space-y-1">
+                <div className="flex items-center justify-between gap-4">
+                    <Label htmlFor="discount">{t('Discount')}</Label>
+                    <Input
+                        id="discount"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0.00"
+                        value={discountInput}
+                        onChange={(event) =>
+                            setDiscountInput(event.target.value)
+                        }
+                        aria-invalid={discountInvalid}
+                        aria-describedby="discount-error"
+                        className="h-12 w-36 text-right"
+                    />
+                </div>
+                <InputError
+                    id="discount-error"
+                    message={
+                        discountInvalid
+                            ? t(
+                                  'Enter a valid discount no greater than the subtotal.',
+                              )
+                            : undefined
+                    }
+                />
+            </div>
+            {vat > 0 && (
+                <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>
+                        {t(
+                            catalog.tax.included
+                                ? 'Includes VAT (:rate%)'
+                                : 'VAT (:rate%)',
+                            {
+                                rate: displayDigits(
+                                    catalog.tax.basis_points / 100,
+                                ),
+                            },
+                        )}
+                    </span>
+                    <MoneyText amountPaisa={vat} currencyCode={currency} />
+                </div>
+            )}
+            <div className="flex justify-between text-lg font-semibold">
+                <span>{t('Total due')}</span>
+                <MoneyText amountPaisa={total} currencyCode={currency} />
+            </div>
+
+            {catalog.payment_methods.length > 1 && (
+                <fieldset className="flex flex-wrap gap-2">
+                    <legend className="sr-only">{t('Payment method')}</legend>
+                    {catalog.payment_methods.map(({ value, label }) => (
+                        <label
+                            key={value}
+                            className="flex min-h-12 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                        >
+                            <input
+                                type="radio"
+                                name="payment-method"
+                                value={value}
+                                checked={value === methodValue}
+                                onChange={() => {
+                                    setMethodValue(value);
+                                    setError(undefined);
+                                }}
+                                className="sr-only"
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </fieldset>
+            )}
+
+            {isCash && (
+                <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                        <Label htmlFor="cash-tendered" className="mr-auto">
+                            {t('Cash received')}
+                        </Label>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12"
+                            onClick={() =>
+                                setCashInput((total / 100).toFixed(2))
+                            }
+                        >
+                            {t('Exact')}
+                        </Button>
+                        <Input
+                            id="cash-tendered"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            placeholder="0.00"
+                            value={cashInput}
+                            onChange={(event) =>
+                                setCashInput(event.target.value)
+                            }
+                            aria-invalid={cashShort}
+                            className="h-12 w-36 text-right"
+                        />
+                    </div>
+                    <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                            {t('Change')}
+                        </span>
+                        <MoneyText
+                            amountPaisa={Math.max(0, (cash ?? 0) - total)}
+                            currencyCode={currency}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {method && !isCash && (
+                <div className="space-y-2">
+                    {method.number && (
+                        <p className="text-sm">
+                            {t('Ask the customer to pay :amount to', {
+                                amount: formatMoney(total, currency),
+                            })}{' '}
+                            <strong className="whitespace-nowrap">
+                                {displayDigits(method.number)}
+                            </strong>{' '}
+                            (
+                            {method.account_type === 'personal'
+                                ? t('Personal')
+                                : t('Merchant')}
+                            )
+                        </p>
+                    )}
+                    <div className="flex items-center gap-3">
+                        <Label htmlFor="payment-reference" className="shrink-0">
+                            {method.is_wallet
+                                ? t('TrxID')
+                                : t('Approval code (optional)')}
+                        </Label>
+                        <Input
+                            id="payment-reference"
+                            autoComplete="off"
+                            maxLength={64}
+                            value={reference}
+                            onChange={(event) =>
+                                setReference(event.target.value)
+                            }
+                            className="h-12"
+                        />
+                    </div>
+                </div>
+            )}
+
+            <InputError
+                message={
+                    overLimit
+                        ? t('This sale exceeds the supported total.')
+                        : error
+                }
+            />
+            <Button
+                type="submit"
+                disabled={!canPay}
+                className="min-h-14 w-full text-base"
+            >
+                {processing && <Spinner />}
+                {t('Pay')}
+            </Button>
+        </form>
+    );
+}
+
+function CartRow({
+    item: { product, quantity },
+    currencyCode,
+}: {
+    item: CartLine;
+    currencyCode: string;
+}) {
+    const addProduct = usePosCart((state) => state.addProduct);
+    const decreaseQuantity = usePosCart((state) => state.decreaseQuantity);
+    const removeProduct = usePosCart((state) => state.removeProduct);
+
+    return (
+        <li className="py-2">
+            <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 pt-1 font-medium break-words">
+                    {product.name}
+                </p>
+                <p className="pt-1 font-semibold">
+                    <MoneyText
+                        amountPaisa={product.price_paisa * quantity}
+                        currencyCode={currencyCode}
+                    />
+                </p>
+            </div>
+            <div className="flex items-center gap-1">
+                <p className="mr-auto text-sm text-muted-foreground">
+                    {t(':price each', {
+                        price: formatMoney(product.price_paisa, currencyCode),
+                    })}
+                </p>
+                <RowButton
+                    label={t('Decrease :name quantity', { name: product.name })}
+                    onClick={() => decreaseQuantity(product.id)}
+                    disabled={quantity <= 1}
+                >
+                    <Minus aria-hidden="true" />
+                </RowButton>
+                <span className="min-w-8 text-center font-medium">
+                    {displayDigits(quantity)}
+                </span>
+                <RowButton
+                    label={t('Increase :name quantity', { name: product.name })}
+                    onClick={() => addProduct(product)}
+                    disabled={quantity >= 999}
+                >
+                    <Plus aria-hidden="true" />
+                </RowButton>
+                <RowButton
+                    label={t('Remove :name', { name: product.name })}
+                    onClick={() => removeProduct(product.id)}
+                    plain
+                >
+                    <Trash2 aria-hidden="true" />
+                </RowButton>
+            </div>
+        </li>
+    );
+}
+
+function RowButton({
+    label,
+    plain = false,
+    children,
+    ...props
+}: {
+    label: string;
+    plain?: boolean;
+    onClick: () => void;
+    disabled?: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <Button
+            type="button"
+            variant={plain ? 'ghost' : 'outline'}
+            size="icon"
+            aria-label={label}
+            className="size-12 shrink-0"
+            {...props}
+        >
+            {children}
+        </Button>
+    );
+}

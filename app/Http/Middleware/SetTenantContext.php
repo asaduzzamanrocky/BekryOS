@@ -25,7 +25,7 @@ class SetTenantContext
             return $next($request);
         }
 
-        $tenants = $user->tenants()->orderBy('tenants.id')->get();
+        $tenants = $user->activeTenants()->orderBy('tenants.id')->get();
 
         if ($tenants->isEmpty()) {
             abort_if(
