@@ -25,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** The single settings page. Each tab has its own permission and its own data. */
 class SettingsController extends Controller
@@ -35,9 +36,7 @@ class SettingsController extends Controller
         'branches' => 'manage-branches',
         'receipt' => 'manage-branches',
         'tax' => 'manage-business',
-        'payments' => 'manage-branches',
         'cash' => 'manage-branches',
-        'delivery' => 'manage-branches',
         'sms' => 'manage-business',
         'staff' => 'manage-business',
         'audit' => 'manage-business',
@@ -53,8 +52,14 @@ class SettingsController extends Controller
         ));
     }
 
-    public function index(Request $request, TenantContext $context): Response
+    public function index(Request $request, TenantContext $context): Response|SymfonyResponse
     {
+        if ($request->query('tab') === 'payments') {
+            return Inertia::location('/payment-methods');
+        }
+        if ($request->query('tab') === 'delivery') {
+            return Inertia::location('/delivery-zones');
+        }
         $user = $request->user();
         $tabs = self::tabsFor($user);
         $tab = $request->query('tab', $tabs[0]);
@@ -69,7 +74,6 @@ class SettingsController extends Controller
                 'branches' => $this->branches($user, $context->tenantOrFail()),
                 'receipt' => $this->receipt($user, $context->tenantOrFail()),
                 'tax' => $this->tax($context->tenantOrFail()),
-                'payments' => $this->payments($user, $context->tenantOrFail()),
                 'cash' => $this->cash($user, $context->tenantOrFail()),
                 'delivery' => $this->delivery($user, $context->tenantOrFail()),
                 'sms' => $this->sms($context->tenantOrFail()),

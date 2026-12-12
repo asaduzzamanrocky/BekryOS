@@ -13,11 +13,11 @@ use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
-use App\Models\AccountingAccount;
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryZone;
 use App\Services\SmsSender;
 use App\Services\Accounting;
+use App\Services\AccountResolver;
 use App\Services\Stock;
 use App\Services\TenantContext;
 use App\Support\Money;
@@ -38,6 +38,7 @@ class CheckoutSale
         private readonly SmsSender $sms,
         private readonly Accounting $accounting,
         private readonly Stock $stock,
+        private readonly AccountResolver $accounts,
     ) {}
 
     /**
@@ -290,56 +291,20 @@ class CheckoutSale
                 'currency_code' => $tenant->currency_code,
             ]);
 
-            $assetSubtype = match ($method) {
-                PaymentMethod::Cash => 'cash',
-                PaymentMethod::Card => 'bank',
-                PaymentMethod::Bkash => 'mobile_wallet',
-                PaymentMethod::Nagad => 'mobile_wallet',
-                PaymentMethod::Rocket => 'mobile_wallet',
-            };
-            $assetAccount = AccountingAccount::query()
-                ->where('tenant_id', $tenant->id)
-                ->where('branch_id', $branch->id)
-                ->where('subtype', $assetSubtype)
-                ->when($method !== PaymentMethod::Cash && $method !== PaymentMethod::Card,
-                    fn ($query) => $query->where('name', $method->text()))
-                ->first();
-            if (! $assetAccount) {
-                $assetAccount = AccountingAccount::create([
-                    'tenant_id' => $tenant->id,
-                    'branch_id' => $branch->id,
-                    'code' => match ($method) {
-                        PaymentMethod::Cash => '1000',
-                        PaymentMethod::Card => '1010',
-                        PaymentMethod::Bkash => '1020',
-                        PaymentMethod::Nagad => '1030',
-                        PaymentMethod::Rocket => '1040',
-                    },
-                    'name' => match ($method) {
-                        PaymentMethod::Cash => 'Cash',
-                        PaymentMethod::Card => 'Bank',
-                        PaymentMethod::Bkash => 'bKash',
-                        PaymentMethod::Nagad => 'Nagad',
-                        PaymentMethod::Rocket => 'Rocket',
-                    },
-                    'type' => 'Asset',
-                    'subtype' => $assetSubtype,
-                    'is_cash' => true,
-                    'is_active' => true,
-                ]);
-            }
-            $salesAccount = AccountingAccount::firstOrCreate([
-                'tenant_id' => $tenant->id,
-                'branch_id' => $branch->id,
-                'code' => '4000',
-            ], [
-                'name' => 'Sales Revenue',
-                'type' => 'Income',
-                'subtype' => 'sales',
-                'is_cash' => false,
-                'is_active' => true,
-            ]);
+            $assetAccount = $this->accounts->payment($tenant->id, $branch->id, $method->value);
+            $salesAccount = $this->accounts->sales($tenant->id, $branch->id);
             $amount = Money::fromPaisa($totalPaisa);
+            $saleLines = [
+                ['account_id' => $assetAccount->id, 'debit' => $amount],
+            ];
+            $vatAmount = Money::fromPaisa($vatPaisa);
+            $salesAmount = $vatPaisa > 0
+                ? Money::fromPaisa($taxSettings->prices_include_vat ? $totalPaisa - $vatPaisa : $totalPaisa - $vatPaisa)
+                : $amount;
+            $saleLines[] = ['account_id' => $salesAccount->id, 'credit' => $salesAmount];
+            if ($vatPaisa > 0) {
+                $saleLines[] = ['account_id' => $this->accounts->vat($tenant->id, $branch->id)->id, 'credit' => $vatAmount];
+            }
             $this->accounting->post(
                 $tenant->id,
                 $branch->id,
@@ -347,10 +312,7 @@ class CheckoutSale
                 'sale',
                 $sale->id,
                 'POS sale '.$sale->invoice_no,
-                [
-                    ['account_id' => $assetAccount->id, 'debit' => $amount],
-                    ['account_id' => $salesAccount->id, 'credit' => $amount],
-                ],
+                $saleLines,
             );
 
             if ($method === PaymentMethod::Cash) {

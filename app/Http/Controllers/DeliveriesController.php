@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\DeliveryOrder;
 use App\Models\DeliveryRider;
+use App\Models\DeliveryZone;
+use Illuminate\Support\Facades\DB;
 use App\Services\Accounting;
 use App\Services\TenantContext;
 use Illuminate\Http\Request;
@@ -58,6 +60,84 @@ class DeliveriesController extends Controller
         ]);
 
         return back()->with('success', __('Delivery status updated.'));
+    }
+
+    public function riders(TenantContext $context): Response
+    {
+        $branch = $context->branchOrFail();
+        $riders = DeliveryRider::where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->withCount('deliveries')
+            ->get();
+        $today = DeliveryOrder::where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->whereDate('created_at', now())
+            ->get()
+            ->groupBy('rider_id');
+        return Inertia::render('deliveries/riders', [
+            'riders' => $riders,
+            'today' => $today,
+        ]);
+    }
+
+    public function storeRider(Request $request, TenantContext $context)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:30'],
+            'is_active' => ['boolean'],
+        ]);
+        DeliveryRider::create([
+            'tenant_id' => $context->tenantOrFail()->id,
+            'branch_id' => $context->branchOrFail()->id,
+            ...$data,
+        ]);
+        return back()->with('success', __('Rider saved.'));
+    }
+
+    public function zones(TenantContext $context): Response
+    {
+        $branch = $context->branchOrFail();
+        $zones = DeliveryZone::where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->get();
+        $slots = DB::table('delivery_time_slots')
+            ->where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->get();
+        return Inertia::render('deliveries/zones', ['zones' => $zones, 'slots' => $slots]);
+    }
+
+    public function storeZone(Request $request, TenantContext $context)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'charge' => ['required', 'numeric', 'min:0'],
+        ]);
+        DeliveryZone::create([
+            'tenant_id' => $context->tenantOrFail()->id,
+            'branch_id' => $context->branchOrFail()->id,
+            ...$data,
+        ]);
+        return back()->with('success', __('Zone saved.'));
+    }
+
+    public function storeSlot(Request $request, TenantContext $context)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'starts_at' => ['required', 'date_format:H:i'],
+            'ends_at' => ['required', 'date_format:H:i'],
+        ]);
+        DB::table('delivery_time_slots')->insert([
+            'tenant_id' => $context->tenantOrFail()->id,
+            'branch_id' => $context->branchOrFail()->id,
+            ...$data,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        return back()->with('success', __('Time slot saved.'));
     }
 
     public function settleCod(Request $request, TenantContext $context, DeliveryOrder $order, Accounting $accounting)

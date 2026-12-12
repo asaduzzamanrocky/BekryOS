@@ -5,43 +5,59 @@ namespace App\Couriers;
 use App\Enums\DeliveryDriver;
 use App\Enums\ParcelStatus;
 use App\Models\Branch;
-use App\Models\DeliveryParcel;
+use App\Models\DeliveryOrder;
 use App\Support\Money;
 use DomainException;
 
 /** Your own rider, or any courier you book yourself. People type the details and the status. */
 class ManualCourier implements CourierInterface
 {
-    public function createParcel(Branch $branch, ParcelDetails $details): DeliveryParcel
+    public function createParcel(Branch $branch, ParcelDetails $details): DeliveryOrder
     {
-        return DeliveryParcel::create([
+        return DeliveryOrder::create([
+            'tenant_id' => $branch->tenant_id,
             'branch_id' => $branch->getKey(),
-            'driver' => DeliveryDriver::Manual,
+            'order_type' => 'delivery',
+            'customer_name' => $details->courierName,
+            'customer_phone' => '',
             'courier_name' => $details->courierName,
             'tracking_id' => $details->trackingId,
-            'charge' => Money::fromPaisa($details->chargePaisa),
+            'delivery_charge' => Money::fromPaisa($details->chargePaisa),
             'cod_amount' => Money::fromPaisa($details->codPaisa),
-            'status' => ParcelStatus::Pending,
+            'payment_mode' => $details->codPaisa > 0 ? 'cod' : 'paid',
+            'status' => 'pending',
         ]);
     }
 
-    public function track(DeliveryParcel $parcel): ParcelStatus
+    public function track(DeliveryOrder $parcel): ParcelStatus
     {
-        return $parcel->status;
+        return match ($parcel->status) {
+            'pending', 'preparing', 'ready' => ParcelStatus::Pending,
+            'out_for_delivery', 'on_the_way' => ParcelStatus::OnTheWay,
+            'delivered' => ParcelStatus::Delivered,
+            'returned' => ParcelStatus::Returned,
+            'cancelled' => ParcelStatus::Cancelled,
+        };
     }
 
-    public function cancel(DeliveryParcel $parcel): DeliveryParcel
+    public function cancel(DeliveryOrder $parcel): DeliveryOrder
     {
         return $this->setStatus($parcel, ParcelStatus::Cancelled);
     }
 
-    public function setStatus(DeliveryParcel $parcel, ParcelStatus $status): DeliveryParcel
+    public function setStatus(DeliveryOrder $parcel, ParcelStatus $status): DeliveryOrder
     {
-        if ($parcel->status->isFinal()) {
+        if (in_array($parcel->status, ['delivered', 'returned', 'cancelled'], true)) {
             throw new DomainException('This parcel is already finished.');
         }
 
-        $parcel->update(['status' => $status]);
+        $parcel->update(['status' => match ($status) {
+            ParcelStatus::Pending => 'pending',
+            ParcelStatus::OnTheWay => 'out_for_delivery',
+            ParcelStatus::Delivered => 'delivered',
+            ParcelStatus::Returned => 'returned',
+            ParcelStatus::Cancelled => 'cancelled',
+        }]);
 
         return $parcel;
     }

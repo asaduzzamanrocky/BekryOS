@@ -127,6 +127,63 @@ class StockController extends Controller
         ]);
     }
 
+    public function batches(TenantContext $context): Response
+    {
+        $branch = $context->branchOrFail();
+        $batches = ProductionBatch::query()
+            ->where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->with('product')
+            ->latest('manufactured_at')
+            ->get();
+        return Inertia::render('stock/batches', ['batches' => $batches]);
+    }
+
+    public function ledger(Request $request, TenantContext $context): Response
+    {
+        $branch = $context->branchOrFail();
+        $query = StockMovement::query()
+            ->where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->with(['batch.product']);
+        if ($request->filled('type')) {
+            $query->where('type', $request->string('type'));
+        }
+        if ($request->filled('product')) {
+            $query->where('product_id', $request->integer('product'));
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('created_at', '>=', $request->string('from'));
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('created_at', '<=', $request->string('to'));
+        }
+        $movements = $query->latest('created_at')->limit(500)->get();
+        $products = Product::where('tenant_id', $context->tenantOrFail()->id)->orderBy('name')->get(['id', 'name']);
+        return Inertia::render('stock/ledger', [
+            'movements' => $movements,
+            'products' => $products,
+            'filters' => $request->only(['type', 'product', 'from', 'to']),
+        ]);
+    }
+
+    public function wastageList(TenantContext $context): Response
+    {
+        $branch = $context->branchOrFail();
+        $batches = ProductionBatch::where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->with('product')
+            ->orderBy('expires_at')
+            ->get();
+        $movements = StockMovement::where('tenant_id', $context->tenantOrFail()->id)
+            ->where('branch_id', $branch->id)
+            ->where('type', 'wastage_out')
+            ->with('batch.product')
+            ->latest('created_at')
+            ->get();
+        return Inertia::render('stock/wastage', ['batches' => $batches, 'movements' => $movements]);
+    }
+
     public function wastage(Request $request, TenantContext $context, Accounting $accounting): \Illuminate\Http\RedirectResponse
     {
         $data = $request->validate([

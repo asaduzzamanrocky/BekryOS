@@ -46,8 +46,11 @@ export function AppSidebar() {
         {
             label: t('Sales'),
             items: can.viewReports
-                ? [{ title: t('Sales history'), href: '/sales', icon: ReceiptText }]
-                : [{ title: t('Today’s sales'), href: '/sales', icon: ReceiptText }],
+                ? [
+                      { title: t('Sales history'), href: '/sales', icon: ReceiptText },
+                      { title: t('Today’s sales'), href: '/sales?date=today', icon: ReceiptText },
+                  ]
+                : [{ title: t('Today’s sales'), href: '/sales?date=today', icon: ReceiptText }],
         },
         {
             label: t('Products'),
@@ -77,7 +80,7 @@ export function AppSidebar() {
                       { title: t('Deliveries'), href: '/deliveries', icon: Truck },
                       { title: t('Riders'), href: '/riders', icon: HeartHandshake },
                       { title: t('Zones & time slots'), href: '/delivery-zones', icon: PackageSearch },
-                      { title: t('Delivery partners'), href: '/settings?tab=delivery', icon: Truck },
+                      { title: t('Delivery partners'), href: '/deliveries', icon: Truck },
                   ]
                 : [],
         },
@@ -101,7 +104,7 @@ export function AppSidebar() {
             items: [
                 ...(can.viewReports
                     ? [
-                          { title: t('Payment methods'), href: '/settings?tab=payments', icon: CreditCard },
+                          { title: t('Payment methods'), href: '/payment-methods', icon: CreditCard },
                           { title: t('Cash register'), href: '/cash-shifts', icon: Banknote },
                       ]
                     : []),

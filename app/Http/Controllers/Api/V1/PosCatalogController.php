@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\PaymentMethod;
 use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\PaymentMethod;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
@@ -18,7 +18,6 @@ class PosCatalogController extends Controller
         $tenant = $context->tenantOrFail();
         $branch = $context->branchOrFail();
         $tax = $tenant->settings;
-        $methods = $branch->settings->paymentMethodOptions();
         $products = Product::query()
             ->where('is_active', true)
             ->whereHas('branchPrices', fn ($query) => $query
@@ -40,14 +39,26 @@ class PosCatalogController extends Controller
                 'basis_points' => Vat::basisPoints($tax->vat_rate),
                 'included' => $tax->prices_include_vat,
             ],
-            'payment_methods' => collect(PaymentMethod::cases())
-                ->filter(fn (PaymentMethod $method): bool => $methods[$method->value]['enabled'])
+            'payment_methods' => PaymentMethod::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('is_active', true)
+                ->with(['branches' => fn ($query) => $query->where('branches.id', $branch->id)])
+                ->orderBy('sort_order')
+                ->get()
+                ->filter(fn (PaymentMethod $method): bool =>
+                    $method->branches->contains('id', $branch->id)
+                    && (bool) $method->branches->first()?->pivot?->is_active)
                 ->map(fn (PaymentMethod $method): array => [
-                    'value' => $method->value,
-                    'label' => $method->label(),
-                    'is_wallet' => $method->isMobileWallet(),
-                    'number' => $methods[$method->value]['number'],
-                    'account_type' => $methods[$method->value]['account_type'],
+                    'value' => $method->code,
+                    'label' => app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en,
+                    'is_wallet' => $method->type === 'mobile_wallet',
+                    'requires_trx_id' => $method->requires_trx_id,
+                    'fee_percent' => (float) $method->fee_percent,
+                    'customer_pays_fee' => $method->customer_pays_fee,
+                    'qr_path' => $method->qr_path,
+                    'number' => $method->branches->first()?->pivot?->wallet_number_override
+                        ?? $method->wallet_number,
+                    'account_type' => $method->account_kind,
                 ])
                 ->values(),
             // Whether to ask for the customer's phone.

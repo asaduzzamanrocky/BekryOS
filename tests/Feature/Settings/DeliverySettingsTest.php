@@ -41,10 +41,7 @@ it('stores partner credentials encrypted and never sends them back', function ()
         ->and($partner->toArray())->not->toHaveKey('credentials');
 
     $this->get('/settings?tab=delivery')
-        ->assertDontSee('live-key')
-        ->assertInertia(fn ($page) => $page
-            ->where('data.branches.0.partners.0.is_enabled', true)
-            ->where('data.branches.0.partners.0.saved', ['api_key' => '••••3210', 'secret_key' => '••••']));
+        ->assertRedirect('/delivery-zones');
 });
 
 it('keeps the saved details that are left empty and can remove them all', function () {
@@ -149,5 +146,5 @@ it('refuses to book with a partner that is not connected yet', function (Deliver
 
     expect(fn () => $driver->courier()->createParcel($branch, new ParcelDetails('x', null, 0)))
         ->toThrow(CourierNotImplemented::class, 'not implemented yet');
-    $this->assertDatabaseCount('delivery_parcels', 0);
+    $this->assertDatabaseCount('delivery_orders', 0);
 })->with([DeliveryDriver::Steadfast, DeliveryDriver::Pathao, DeliveryDriver::Redx]);

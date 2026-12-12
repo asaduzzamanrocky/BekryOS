@@ -12,10 +12,12 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\DeliveriesController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\PaymentMethodsController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 // Guests are sent on to the login page.
-Route::redirect('/', '/dashboard')->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::put('language', LanguageController::class)->middleware('throttle:30,1')->name('language.update');
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -60,13 +62,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('accounts/transfers', [AccountsController::class, 'transfer'])->name('accounts.transfers.store');
     });
     Route::middleware('can:view-reports')->group(function () {
+        Route::get('accounts/list', [AccountsController::class, 'index'])->name('accounts.list');
+        Route::get('accounts/expenses', [AccountsController::class, 'index'])->name('accounts.expenses');
+        Route::get('accounts/income', [AccountsController::class, 'index'])->name('accounts.income');
+        Route::get('accounts/transfers', [AccountsController::class, 'index'])->name('accounts.transfers');
+        Route::get('accounts/day-book', [AccountsController::class, 'index'])->name('accounts.day-book');
+        Route::get('accounts/books', [AccountsController::class, 'index'])->name('accounts.books');
+        Route::get('accounts/reports', [AccountsController::class, 'index'])->name('accounts.reports');
+        Route::get('payment-methods', [PaymentMethodsController::class, 'index'])->name('payment-methods.index');
+        Route::post('payment-methods', [PaymentMethodsController::class, 'store'])->name('payment-methods.store');
+        Route::put('payment-methods/{method}', [PaymentMethodsController::class, 'update'])->name('payment-methods.update');
+        Route::post('payment-methods/reorder', [PaymentMethodsController::class, 'reorder'])->name('payment-methods.reorder');
+    });
+    Route::middleware('can:view-reports')->group(function () {
         Route::get('deliveries', [DeliveriesController::class, 'index'])->name('deliveries.index');
+        Route::get('riders', [DeliveriesController::class, 'riders'])->name('deliveries.riders');
+        Route::post('riders', [DeliveriesController::class, 'storeRider'])->name('deliveries.riders.store');
+        Route::get('delivery-zones', [DeliveriesController::class, 'zones'])->name('deliveries.zones');
+        Route::post('delivery-zones', [DeliveriesController::class, 'storeZone'])->name('deliveries.zones.store');
+        Route::post('delivery-time-slots', [DeliveriesController::class, 'storeSlot'])->name('deliveries.slots.store');
         Route::patch('deliveries/{order}/status', [DeliveriesController::class, 'updateStatus'])->name('deliveries.status');
         Route::post('deliveries/{order}/settle-cod', [DeliveriesController::class, 'settleCod'])->name('deliveries.cod.settle');
     });
     Route::middleware('can:manage-catalog')->group(function () {
         Route::get('daily-stock', [StockController::class, 'daily'])->name('stock.daily');
         Route::post('daily-stock', [StockController::class, 'addDaily'])->name('stock.daily.store');
+        Route::get('production-batches', [StockController::class, 'batches'])->name('stock.batches');
+        Route::get('stock-ledger', [StockController::class, 'ledger'])->name('stock.ledger');
+        Route::get('wastage', [StockController::class, 'wastageList'])->name('stock.wastage.list');
         Route::post('production-batches/{batch}/undo', [StockController::class, 'undoProduction'])->name('stock.production.undo');
         Route::get('expiry', [StockController::class, 'expiry'])->name('stock.expiry');
         Route::post('stock/wastage', [StockController::class, 'wastage'])->name('stock.wastage');

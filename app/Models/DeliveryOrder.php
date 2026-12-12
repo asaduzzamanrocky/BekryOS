@@ -28,6 +28,11 @@ class DeliveryOrder extends Model
         ];
     }
 
+    public function getChargeAttribute(): string
+    {
+        return (string) $this->delivery_charge;
+    }
+
     /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
