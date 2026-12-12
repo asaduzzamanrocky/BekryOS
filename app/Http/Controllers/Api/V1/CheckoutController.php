@@ -16,19 +16,20 @@ class CheckoutController extends Controller
 {
     public function store(Request $request, TenantContext $context, CheckoutSale $checkout): JsonResponse
     {
-        $method = PaymentMethod::tryFrom((string) $request->input('payment_method', PaymentMethod::Cash->value));
+        $methodCode = (string) $request->input('payment_method', PaymentMethod::Cash->value);
+        $method = PaymentMethod::tryFrom($methodCode);
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'discount_paisa' => ['sometimes', 'required', 'integer', 'min:0', 'max:999999999999'],
-            'payment_method' => ['sometimes', Rule::enum(PaymentMethod::class)],
+            'payment_method' => ['sometimes', 'string', 'max:30'],
             'payment_reference' => [
                 Rule::requiredIf($method?->isMobileWallet() === true),
                 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\- ]+$/',
             ],
             'cash_tendered_paisa' => [
-                Rule::requiredIf($method === PaymentMethod::Cash),
+                Rule::requiredIf($methodCode === PaymentMethod::Cash->value),
                 'integer', 'min:0', 'max:999999999999',
             ],
             'customer_name' => ['nullable', 'string', 'max:100'],
@@ -42,6 +43,9 @@ class CheckoutController extends Controller
             'payment_mode' => ['sometimes', Rule::in(['paid', 'cod'])],
             'send_sms' => ['sometimes', 'boolean'],
             'sms_phone' => ['nullable', 'string', 'max:30', new Phone],
+            'payments' => ['sometimes', 'array', 'min:2', 'max:10'],
+            'payments.*.method' => ['required', 'string', 'max:30'],
+            'payments.*.amount_paisa' => ['required', 'integer', 'min:1', 'max:999999999999'],
         ], [
             'payment_reference.required' => __('Enter the TrxID from the customer’s payment.'),
         ]);
@@ -52,7 +56,7 @@ class CheckoutController extends Controller
             (int) ($validated['discount_paisa'] ?? 0),
             (int) ($validated['cash_tendered_paisa'] ?? 0),
             $context,
-            $method ?? PaymentMethod::Cash,
+            $methodCode,
             $validated['payment_reference'] ?? null,
             $validated['customer_name'] ?? null,
             PhoneNumber::normalize($validated['customer_phone'] ?? null),
@@ -67,6 +71,7 @@ class CheckoutController extends Controller
             ],
             (bool) ($validated['send_sms'] ?? true),
             PhoneNumber::normalize($validated['sms_phone'] ?? null),
+            $validated['payments'] ?? [],
         );
 
         return response()->json($receipt, JsonResponse::HTTP_CREATED);

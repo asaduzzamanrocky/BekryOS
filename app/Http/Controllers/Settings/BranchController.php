@@ -60,6 +60,15 @@ class BranchController extends Controller
             'show_logo' => ['required', 'boolean'],
             'show_vat' => ['required', 'boolean'],
             'receipt_footer' => ['nullable', 'string', 'max:500'],
+            'paper_preset' => ['sometimes', Rule::in(BranchSetting::PAPER_PRESETS)],
+            'paper_width_mm' => ['sometimes', 'nullable', 'numeric', 'min:58', 'max:300'],
+            'paper_height_mm' => ['sometimes', 'nullable', 'numeric', 'min:100', 'max:500'],
+            'paper_margin_mm' => ['sometimes', 'numeric', 'min:0', 'max:20'],
+            'font_size' => ['sometimes', Rule::in(['s','m','l'])],
+            'logo_size' => ['sometimes', Rule::in(['s','m','l'])],
+            'copies' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'auto_print' => ['sometimes', 'boolean'],
+            'characters_per_line' => ['sometimes', 'integer', 'min:20', 'max:100'],
         ]);
         $branch->settings->fill([...$data, 'receipt_footer' => $data['receipt_footer'] ?? null])->save();
 

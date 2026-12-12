@@ -25,6 +25,7 @@ class BranchSetting extends Model
     use AuditsChanges, BelongsToTenant;
 
     public const PAPER_WIDTHS = [80, 58];
+    public const PAPER_PRESETS = ['58','76','80','104','A4','A5','Letter','Custom'];
 
     public const RECEIPT_LANGUAGES = ['en', 'bn', 'both'];
 
@@ -41,6 +42,7 @@ class BranchSetting extends Model
         'show_vat',
         'payment_methods',
         'cash_out_limit',
+        'paper_preset','paper_width_mm','paper_height_mm','paper_margin_mm','font_size','logo_size','copies','auto_print','characters_per_line',
     ];
 
     protected $attributes = [
@@ -59,6 +61,8 @@ class BranchSetting extends Model
             'show_vat' => 'boolean',
             'payment_methods' => 'array',
             'cash_out_limit' => 'decimal:2',
+            'paper_width_mm'=>'decimal:2','paper_height_mm'=>'decimal:2','paper_margin_mm'=>'decimal:2',
+            'copies'=>'integer','auto_print'=>'boolean','characters_per_line'=>'integer',
         ];
     }
 
@@ -96,19 +100,26 @@ class BranchSetting extends Model
      */
     public function paper(): array
     {
+        $width = match ($this->paper_preset) {
+            '58' => 58, '76' => 76, '80' => 80, '104' => 104,
+            'A4' => 210, 'A5' => 148.5, 'Letter' => 215.9,
+            'Custom' => (float) ($this->paper_width_mm ?? $this->paper_width),
+            default => $this->paper_width,
+        };
         return [
-            'size' => (string) $this->paper_width,
-            'width' => $this->paper_width,
-            'height' => null,
-            'margin' => 3,
-            'font_size' => 'm',
+            'size' => (string) $this->paper_preset,
+            'width' => $width,
+            'height' => $this->paper_preset === 'Custom' ? (float) $this->paper_height_mm : null,
+            'margin' => (float) $this->paper_margin_mm,
+            'font_size' => $this->font_size,
             'font' => 'inter',
             'show_logo' => $this->show_logo,
-            'logo_size' => 'm',
+            'logo_size' => $this->logo_size,
             'show_vat' => $this->show_vat,
             'bold_totals' => false,
-            'copies' => 1,
-            'auto_print' => false,
+            'copies' => $this->copies,
+            'auto_print' => $this->auto_print,
+            'characters_per_line' => $this->characters_per_line,
         ];
     }
 

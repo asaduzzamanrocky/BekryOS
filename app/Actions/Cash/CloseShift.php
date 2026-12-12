@@ -11,10 +11,12 @@ use App\Services\ShiftTotals;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Services\Accounting;
+use App\Services\AccountResolver;
 
 class CloseShift
 {
-    public function __construct(private ShiftTotals $totals, private Audit $audit) {}
+    public function __construct(private ShiftTotals $totals, private Audit $audit, private Accounting $accounting, private AccountResolver $accounts) {}
 
     public function handle(CashShift $shift, User $user, int $countedPaisa, ?string $notes): CashShift
     {
@@ -43,6 +45,20 @@ class CloseShift
                     'reason' => $notes,
                     'created_by' => $user->getKey(),
                 ]);
+                $cash = $this->accounts->cash($shift->tenant_id, $shift->branch_id);
+                $overShort = $this->accounts->cashOverShort($shift->tenant_id, $shift->branch_id);
+                $amount = Money::fromPaisa(abs($difference));
+                $lines = $difference > 0
+                    ? [
+                        ['account_id' => $cash->id, 'debit' => $amount],
+                        ['account_id' => $overShort->id, 'credit' => $amount],
+                    ]
+                    : [
+                        ['account_id' => $overShort->id, 'debit' => $amount],
+                        ['account_id' => $cash->id, 'credit' => $amount],
+                    ];
+                $this->accounting->post($shift->tenant_id, $shift->branch_id, $user->id,
+                    'shift_close', $shift->id, 'Shift cash over/short', $lines);
             }
 
             $shift->fill([

@@ -193,14 +193,15 @@ class PrintDocuments
         }
 
         if ($payment !== null) {
-            $method = PaymentMethod::from($payment->method);
-            $totals[] = ['label' => $label($method->text()), 'value' => $money($payment->tendered_amount)];
+            $method = PaymentMethod::tryFrom($payment->method);
+            $methodLabel = $method?->text() ?? ucwords(str_replace('_', ' ', $payment->method));
+            $totals[] = ['label' => $label($methodLabel), 'value' => $money($payment->tendered_amount)];
 
             if ($payment->reference !== null) {
                 $totals[] = ['label' => $label('TrxID'), 'value' => $payment->reference];
             }
 
-            if ($method === PaymentMethod::Cash) {
+            if ($payment->method === PaymentMethod::Cash->value) {
                 $totals[] = ['label' => $label('Change'), 'value' => $money($payment->change_amount)];
             }
         }

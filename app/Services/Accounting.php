@@ -21,6 +21,16 @@ class Accounting
         array $lines,
         ?int $reversalOfId = null,
     ): AccountingEntry {
+        if ($sourceId !== null && $reversalOfId === null) {
+            $existing = AccountingEntry::query()
+                ->where('tenant_id', $tenantId)
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->first();
+            if ($existing) {
+                return $existing->load('lines.account');
+            }
+        }
         $debits = 0;
         $credits = 0;
 

@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\ShiftTotals;
 use App\Services\TenantContext;
+use App\Services\Accounting;
+use App\Services\AccountResolver;
 use App\Support\Display;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,8 @@ class RecordCashMovement
         private ShiftTotals $totals,
         private ApproveWithPin $approve,
         private Audit $audit,
+        private Accounting $accounting,
+        private AccountResolver $accounts,
     ) {}
 
     public function handle(
@@ -59,6 +63,23 @@ class RecordCashMovement
                 'created_by' => $user->getKey(),
                 'approved_by' => $approver?->getKey(),
             ]);
+            $cash = $this->accounts->cash($shift->tenant_id, $shift->branch_id);
+            $amount = $movement->amount;
+            if ($type === CashMovementType::CashIn) {
+                $income = $this->accounts->otherIncome($shift->tenant_id, $shift->branch_id);
+                $this->accounting->post($shift->tenant_id, $shift->branch_id, $user->id,
+                    'cash_movement', $movement->id, 'Cash in: '.$reason, [
+                        ['account_id' => $cash->id, 'debit' => $amount],
+                        ['account_id' => $income->id, 'credit' => $amount],
+                    ]);
+            } elseif ($type === CashMovementType::CashOut) {
+                $expense = $this->accounts->expense($shift->tenant_id, $shift->branch_id);
+                $this->accounting->post($shift->tenant_id, $shift->branch_id, $user->id,
+                    'cash_movement', $movement->id, 'Cash out: '.$reason, [
+                        ['account_id' => $expense->id, 'debit' => $amount],
+                        ['account_id' => $cash->id, 'credit' => $amount],
+                    ]);
+            }
             $this->audit->record(
                 $type === CashMovementType::CashOut ? AuditAction::CashOut : AuditAction::CashIn,
                 $reason,

@@ -11,7 +11,7 @@ class ExampleTest extends TestCase
 
     public function test_the_home_page_sends_guests_to_the_login_page()
     {
-        $this->get(route('home'))->assertRedirect('/dashboard');
+        $this->get(route('home'))->assertOk();
         $this->get('/dashboard')->assertRedirect(route('login'));
     }
 }

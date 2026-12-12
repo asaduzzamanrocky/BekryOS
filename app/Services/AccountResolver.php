@@ -68,4 +68,14 @@ class AccountResolver
     {
         return $this->find($tenantId, $branchId, 'cash_over_short');
     }
+
+    public function otherIncome(int $tenantId, int $branchId): AccountingAccount
+    {
+        return $this->find($tenantId, $branchId, 'other_income');
+    }
+
+    public function expense(int $tenantId, int $branchId): AccountingAccount
+    {
+        return $this->find($tenantId, $branchId, 'expense');
+    }
 }

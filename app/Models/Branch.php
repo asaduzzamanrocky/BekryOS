@@ -70,7 +70,7 @@ class Branch extends Model
                 $pivotExists = DB::table('branch_payment_methods')->where('branch_id',$branch->id)->where('payment_method_id',$methodId)->exists();
                 if (! $pivotExists) {
                     DB::table('branch_payment_methods')->insert([
-                        'branch_id'=>$branch->id,'payment_method_id'=>$methodId,'is_active'=>$code==='cash'||$active,
+                        'branch_id'=>$branch->id,'payment_method_id'=>$methodId,'is_active'=>$code==='cash',
                         'created_at'=>now(),'updated_at'=>now(),
                     ]);
                 }

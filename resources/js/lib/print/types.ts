@@ -56,5 +56,5 @@ export type PrintJob = { document: PrintDocument; paper: Paper };
 
 /** Office paper gets an invoice. Everything else is a till roll. */
 export function isSheet(paper: Paper): boolean {
-    return ['a4', 'a5', 'letter'].includes(paper.size);
+    return ['a4', 'a5', 'letter'].includes(paper.size.toLowerCase());
 }
