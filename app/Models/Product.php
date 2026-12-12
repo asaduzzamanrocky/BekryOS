@@ -17,12 +17,17 @@ class Product extends Model
         'name',
         'image_url',
         'is_active',
+        'track_stock',
+        'shelf_life_hours',
+        'stock_unit',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'track_stock' => 'boolean',
+            'shelf_life_hours' => 'integer',
         ];
     }
 

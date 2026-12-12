@@ -18,6 +18,7 @@ use App\Models\DeliveryOrder;
 use App\Models\DeliveryZone;
 use App\Services\SmsSender;
 use App\Services\Accounting;
+use App\Services\Stock;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
@@ -33,7 +34,11 @@ class CheckoutSale
 
     private const MAX_LINE_QUANTITY = 999;
 
-    public function __construct(private readonly SmsSender $sms, private readonly Accounting $accounting) {}
+    public function __construct(
+        private readonly SmsSender $sms,
+        private readonly Accounting $accounting,
+        private readonly Stock $stock,
+    ) {}
 
     /**
      * @param  array<int, array{product_id: int, quantity: int}>  $items
@@ -260,6 +265,15 @@ class CheckoutSale
                     'unit_price' => Money::fromPaisa($lineItem['unit_price_paisa']),
                     'line_total' => Money::fromPaisa($lineItem['line_total_paisa']),
                 ]);
+                $this->stock->deduct(
+                    $tenant->id,
+                    $branch->id,
+                    $seller,
+                    $product,
+                    (float) $lineItem['quantity'],
+                    $sale,
+                    false,
+                );
             }
 
             $changePaisa = $cashTenderedPaisa - $totalPaisa;

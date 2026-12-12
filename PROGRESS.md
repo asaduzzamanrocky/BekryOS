@@ -7,8 +7,8 @@
 | 1. Sidebar menus | In progress | Grouped sidebar structure added; links and permissions need final wiring as modules are implemented. |
 | 2. Accounting | Partial | Tenant/branch account and immutable journal foundations added; POS sales post to asset/sales accounts. Expense and transfer endpoints exist; reports/export need completion. |
 | 3. Delivery workflow | Partial | Existing courier/zone settings reused; delivery orders, riders, status history, board and COD settlement backend added. POS delivery popup and full status UI remain. |
-| 4. Production, batches & expiry | Not started | No stock ledger or production batch models exist. |
-| 5. Daily stock | Not started | Not implemented. |
+| 4. Production, batches & expiry | Partial | Production batches, immutable stock movements, shelf-life fields and FEFO checkout deduction added; expiry/wastage pages need interaction completion. |
+| 5. Daily stock | Partial | Backend add/undo and expiry pages are present; touch popup and instant card updates remain. |
 | 6. POS printing | Complete/Pending verification | Phase 1 print popup exists; final animation and browser-print behavior need verification. |
 | 7. Payment methods | Existing settings only | Branch switches exist, but custom methods, QR, TrxID, fees and account posting are not implemented. |
 | 8. POS SMS | Partial | Existing SMS settings and receipt re-send exist; checkout toggle/status fields are incomplete. |

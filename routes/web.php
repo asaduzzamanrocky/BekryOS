@@ -11,6 +11,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\DeliveriesController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 // Guests are sent on to the login page.
@@ -62,6 +63,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('deliveries', [DeliveriesController::class, 'index'])->name('deliveries.index');
         Route::patch('deliveries/{order}/status', [DeliveriesController::class, 'updateStatus'])->name('deliveries.status');
         Route::post('deliveries/{order}/settle-cod', [DeliveriesController::class, 'settleCod'])->name('deliveries.cod.settle');
+    });
+    Route::middleware('can:manage-catalog')->group(function () {
+        Route::get('daily-stock', [StockController::class, 'daily'])->name('stock.daily');
+        Route::post('daily-stock', [StockController::class, 'addDaily'])->name('stock.daily.store');
+        Route::post('production-batches/{batch}/undo', [StockController::class, 'undoProduction'])->name('stock.production.undo');
+        Route::get('expiry', [StockController::class, 'expiry'])->name('stock.expiry');
+        Route::post('stock/wastage', [StockController::class, 'wastage'])->name('stock.wastage');
     });
 });
 
