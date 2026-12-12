@@ -44,7 +44,7 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                     }
                 />
 
-                <Card className="rounded-2xl border-border/70 shadow-sm">
+                <Card className="overflow-hidden rounded-2xl border-border/70 py-0 shadow-sm">
                     <CardContent className="p-0">
                         {errors?.category && (
                             <p
@@ -143,3 +143,7 @@ export default function CategoriesIndex({ categories, errors }: Props) {
         </>
     );
 }
+
+CategoriesIndex.layout = {
+    breadcrumbs: [{ title: 'Categories', href: '/categories' }],
+};

@@ -47,7 +47,7 @@ export default function ProductsIndex({ products }: Props) {
                     }
                 />
 
-                <Card className="rounded-2xl border-border/70 shadow-sm">
+                <Card className="overflow-hidden rounded-2xl border-border/70 py-0 shadow-sm">
                     <CardContent className="p-0">
                         {items.length === 0 ? (
                             <div className="p-5">
@@ -96,7 +96,7 @@ export default function ProductsIndex({ products }: Props) {
                                                                 className="size-10 rounded-lg object-cover"
                                                             />
                                                         ) : (
-                                                            <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                                                            <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-primary">
                                                                 <CakeSlice
                                                                     aria-hidden="true"
                                                                     className="size-5"
@@ -191,3 +191,7 @@ export default function ProductsIndex({ products }: Props) {
         </>
     );
 }
+
+ProductsIndex.layout = {
+    breadcrumbs: [{ title: 'Products', href: '/products' }],
+};

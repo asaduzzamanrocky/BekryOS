@@ -14,6 +14,7 @@ function Toaster({ ...props }: ToasterProps) {
             position="bottom-right"
             style={
                 {
+                    fontFamily: 'inherit',
                     '--normal-bg': 'var(--popover)',
                     '--normal-text': 'var(--popover-foreground)',
                     '--normal-border': 'var(--border)',

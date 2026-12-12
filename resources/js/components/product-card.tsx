@@ -18,8 +18,8 @@ export function ProductCard({
     action,
 }: ProductCardProps) {
     return (
-        <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
-            <div className="aspect-[4/3] overflow-hidden bg-secondary/60">
+        <Card className="gap-0 overflow-hidden rounded-2xl border-border/70 py-0 shadow-sm">
+            <div className="aspect-[4/3] overflow-hidden bg-muted">
                 {imageUrl ? (
                     <img
                         src={imageUrl}

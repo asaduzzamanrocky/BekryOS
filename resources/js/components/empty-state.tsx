@@ -24,7 +24,7 @@ export function EmptyState({
                 className,
             )}
         >
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-muted text-primary">
                 <Icon aria-hidden="true" className="size-5" />
             </span>
             <div className="max-w-sm space-y-1">

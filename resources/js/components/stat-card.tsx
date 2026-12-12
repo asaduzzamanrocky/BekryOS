@@ -16,7 +16,7 @@ export function StatCard({
     icon: Icon,
 }: StatCardProps) {
     return (
-        <Card className="rounded-2xl border-border/70 shadow-sm">
+        <Card className="rounded-2xl border-border/70 py-0 shadow-sm">
             <CardContent className="flex items-start justify-between gap-4 p-5">
                 <div className="space-y-3">
                     <p className="text-sm font-medium text-muted-foreground">
@@ -29,7 +29,7 @@ export function StatCard({
                         {description}
                     </p>
                 </div>
-                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-primary">
                     <Icon aria-hidden="true" className="size-5" />
                 </span>
             </CardContent>

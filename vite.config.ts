@@ -18,6 +18,7 @@ export default defineConfig({
             fonts: [
                 google('Inter', { weights: [400, 500, 600, 700] }),
                 google('Hind Siliguri', { weights: [400, 500, 600, 700] }),
+                google('Playfair Display', { weights: [600, 700] }),
             ],
         }),
         inertia(),

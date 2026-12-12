@@ -340,7 +340,7 @@ export default function PosApp() {
                         </h1>
                     </div>
                     <div className="flex items-center gap-3">
-                        <p className="rounded-xl bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground">
+                        <p className="rounded-xl bg-muted px-4 py-3 text-sm font-medium">
                             {catalog.branch.name} ({catalog.branch.code})
                         </p>
                         <Button variant="outline" asChild className="min-h-12">
@@ -387,7 +387,10 @@ export default function PosApp() {
                 )}
 
                 <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-                    <section className="space-y-5" aria-label="Product catalog">
+                    <section
+                        className="min-w-0 space-y-5"
+                        aria-label="Product catalog"
+                    >
                         <div className="relative">
                             <Search
                                 aria-hidden="true"
