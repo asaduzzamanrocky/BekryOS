@@ -22,13 +22,6 @@ class CategoryController extends Controller
         ]);
     }
 
-    public function create(): Response
-    {
-        return Inertia::render('categories/form', [
-            'category' => null,
-        ]);
-    }
-
     public function store(Request $request, TenantContext $context): RedirectResponse
     {
         $validated = $request->validate([
@@ -45,16 +38,9 @@ class CategoryController extends Controller
 
         Category::create(['name' => $validated['name']]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category created.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category added']);
 
-        return to_route('categories.index');
-    }
-
-    public function edit(Category $category): Response
-    {
-        return Inertia::render('categories/form', [
-            'category' => $category->only(['id', 'name']),
-        ]);
+        return back(fallback: route('categories.index'));
     }
 
     public function update(Request $request, TenantContext $context, Category $category): RedirectResponse
@@ -72,9 +58,9 @@ class CategoryController extends Controller
 
         $category->update(['name' => $validated['name']]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category updated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category updated']);
 
-        return to_route('categories.index');
+        return back(fallback: route('categories.index'));
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -87,7 +73,7 @@ class CategoryController extends Controller
 
         $category->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category deleted.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Category deleted']);
 
         return to_route('categories.index');
     }

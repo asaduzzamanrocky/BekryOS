@@ -1,22 +1,19 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { CakeSlice, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CakeSlice, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { MoneyText } from '@/components/money-text';
-import { Pagination } from '@/components/pagination';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { ProductFormModal } from '@/components/product-form-modal';
+import { RowActions } from '@/components/row-actions';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-
-type Product = {
-    id: number;
-    name: string;
-    sku: string;
-    image_url: string | null;
-    is_active: boolean;
-    category: string;
-    price: string | null;
-};
+import { useRecordDialog } from '@/hooks/use-record-dialog';
+import { destroy } from '@/routes/products';
+import type { PriceBranch, Product } from '@/types';
 
 type Props = {
     products: {
@@ -25,10 +22,37 @@ type Props = {
         current_page: number;
         last_page: number;
     };
+    categories: { id: number; name: string }[];
+    priceBranches: PriceBranch[];
 };
 
-export default function ProductsIndex({ products }: Props) {
+export default function ProductsIndex({
+    products,
+    categories,
+    priceBranches,
+}: Props) {
+    const { allBranches } = usePage().props;
     const items = products.data;
+    const formDialog = useRecordDialog<Product>();
+    const deleteDialog = useRecordDialog<Product>();
+    const [deleting, setDeleting] = useState(false);
+
+    function deleteProduct() {
+        if (!deleteDialog.record) {
+            return;
+        }
+
+        router.visit(destroy(deleteDialog.record.id), {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['products'],
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                deleteDialog.close();
+            },
+        });
+    }
 
     return (
         <>
@@ -36,13 +60,13 @@ export default function ProductsIndex({ products }: Props) {
             <main className="space-y-6 p-4 md:p-8">
                 <PageHeader
                     title="Products"
-                    description="Manage the bakery catalog and the active branch's prices."
+                    description={`Manage the bakery catalog and the prices for ${
+                        allBranches ? 'every shop' : priceBranches[0]?.name
+                    }.`}
                     action={
-                        <Button asChild>
-                            <Link href="/products/create">
-                                <Plus aria-hidden="true" />
-                                New product
-                            </Link>
+                        <Button onClick={() => formDialog.show(null)}>
+                            <Plus aria-hidden="true" />
+                            Add product
                         </Button>
                     }
                 />
@@ -58,125 +82,93 @@ export default function ProductsIndex({ products }: Props) {
                                 />
                             </div>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
-                                    <thead className="border-b bg-muted/50 text-muted-foreground">
-                                        <tr>
-                                            <th className="px-5 py-3 font-medium">
-                                                Product
-                                            </th>
-                                            <th className="px-5 py-3 font-medium">
-                                                Category
-                                            </th>
-                                            <th className="px-5 py-3 font-medium">
-                                                Branch price
-                                            </th>
-                                            <th className="px-5 py-3 font-medium">
-                                                Status
-                                            </th>
-                                            <th className="px-5 py-3 text-right font-medium">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {items.map((product) => (
-                                            <tr
-                                                key={product.id}
-                                                className="border-b last:border-0"
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b bg-muted/50 text-muted-foreground">
+                                    <tr>
+                                        <th className="px-5 py-3 font-medium">
+                                            Product
+                                        </th>
+                                        <th className="hidden px-5 py-3 font-medium lg:table-cell">
+                                            Category
+                                        </th>
+                                        {priceBranches.map((branch) => (
+                                            <th
+                                                key={branch.id}
+                                                className="hidden px-5 py-3 font-medium lg:table-cell"
                                             >
-                                                <td className="px-5 py-4">
-                                                    <div className="flex items-center gap-3">
-                                                        {product.image_url ? (
-                                                            <img
-                                                                src={
-                                                                    product.image_url
-                                                                }
-                                                                alt=""
-                                                                className="size-10 rounded-lg object-cover"
-                                                            />
-                                                        ) : (
-                                                            <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-primary">
-                                                                <CakeSlice
-                                                                    aria-hidden="true"
-                                                                    className="size-5"
-                                                                />
-                                                            </span>
-                                                        )}
-                                                        <div>
-                                                            <p className="font-medium">
-                                                                {product.name}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground">
-                                                                {product.sku}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="px-5 py-4 text-muted-foreground">
-                                                    {product.category}
-                                                </td>
-                                                <td className="px-5 py-4 font-medium">
-                                                    {product.price === null ? (
-                                                        'Not set'
-                                                    ) : (
-                                                        <MoneyText
-                                                            amountPaisa={Math.round(
-                                                                Number(
-                                                                    product.price,
-                                                                ) * 100,
-                                                            )}
-                                                        />
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-4">
-                                                    <StatusBadge
-                                                        status={
-                                                            product.is_active
-                                                                ? 'active'
-                                                                : 'inactive'
+                                                {allBranches
+                                                    ? branch.name
+                                                    : 'Price'}
+                                            </th>
+                                        ))}
+                                        <th className="hidden px-5 py-3 font-medium lg:table-cell">
+                                            Status
+                                        </th>
+                                        <th className="px-5 py-3 text-right font-medium">
+                                            Actions
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {items.map((product) => (
+                                        <tr
+                                            key={product.id}
+                                            className="border-b last:border-0"
+                                        >
+                                            <td className="px-5 py-3">
+                                                <ProductSummary
+                                                    product={product}
+                                                    priceBranches={
+                                                        priceBranches
+                                                    }
+                                                    showBranchNames={
+                                                        allBranches
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="hidden px-5 py-3 text-muted-foreground lg:table-cell">
+                                                {product.category}
+                                            </td>
+                                            {priceBranches.map((branch) => (
+                                                <td
+                                                    key={branch.id}
+                                                    className="hidden px-5 py-3 font-medium lg:table-cell"
+                                                >
+                                                    <BranchPrice
+                                                        price={
+                                                            product.prices[
+                                                                branch.id
+                                                            ]
                                                         }
                                                     />
                                                 </td>
-                                                <td className="px-5 py-4">
-                                                    <div className="flex justify-end gap-2">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Edit ${product.name}`}
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={`/products/${product.id}/edit`}
-                                                            >
-                                                                <Pencil aria-hidden="true" />
-                                                            </Link>
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Delete ${product.name}`}
-                                                            onClick={() => {
-                                                                if (
-                                                                    window.confirm(
-                                                                        `Delete ${product.name}?`,
-                                                                    )
-                                                                ) {
-                                                                    router.delete(
-                                                                        `/products/${product.id}`,
-                                                                    );
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Trash2 aria-hidden="true" />
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                            ))}
+                                            <td className="hidden px-5 py-3 lg:table-cell">
+                                                <StatusBadge
+                                                    status={
+                                                        product.is_active
+                                                            ? 'active'
+                                                            : 'inactive'
+                                                    }
+                                                />
+                                            </td>
+                                            <td className="py-3 pr-2 pl-0 lg:px-3">
+                                                <RowActions
+                                                    name={product.name}
+                                                    onEdit={() =>
+                                                        formDialog.show(product)
+                                                    }
+                                                    onDelete={() =>
+                                                        deleteDialog.show(
+                                                            product,
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         )}
                         {items.length > 0 && (
                             <Pagination
@@ -188,7 +180,85 @@ export default function ProductsIndex({ products }: Props) {
                     </CardContent>
                 </Card>
             </main>
+
+            <ProductFormModal
+                key={formDialog.key}
+                open={formDialog.open}
+                product={formDialog.record}
+                categories={categories}
+                priceBranches={priceBranches}
+                onClose={formDialog.close}
+            />
+            <ConfirmDialog
+                open={deleteDialog.open}
+                title={`Delete ${deleteDialog.record?.name}?`}
+                description="It will be removed from every shop. Past sales and receipts are kept. To only stop selling it, edit the product and turn off Active."
+                confirmLabel="Delete product"
+                processing={deleting}
+                onConfirm={deleteProduct}
+                onClose={deleteDialog.close}
+            />
         </>
+    );
+}
+
+/** On small screens this also carries what has its own column on desktop. */
+function ProductSummary({
+    product,
+    priceBranches,
+    showBranchNames,
+}: {
+    product: Product;
+    priceBranches: PriceBranch[];
+    showBranchNames: boolean;
+}) {
+    return (
+        <div className="flex items-center gap-3">
+            {product.image_url ? (
+                <img
+                    src={product.image_url}
+                    alt=""
+                    className="size-10 shrink-0 rounded-lg object-cover"
+                />
+            ) : (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+                    <CakeSlice aria-hidden="true" className="size-5" />
+                </span>
+            )}
+            <div className="min-w-0 space-y-1">
+                <p className="font-medium wrap-anywhere">{product.name}</p>
+                <p className="text-xs text-muted-foreground">
+                    {product.sku}
+                    <span className="lg:hidden"> · {product.category}</span>
+                </p>
+                <div className="space-y-1 lg:hidden">
+                    {priceBranches.map((branch) => (
+                        <p key={branch.id}>
+                            {showBranchNames && (
+                                <span className="text-muted-foreground">
+                                    {branch.name}:{' '}
+                                </span>
+                            )}
+                            <BranchPrice price={product.prices[branch.id]} />
+                        </p>
+                    ))}
+                    {!product.is_active && <StatusBadge status="inactive" />}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function BranchPrice({ price }: { price: string | undefined }) {
+    const { tenant } = usePage().props;
+
+    return price === undefined ? (
+        <span className="text-muted-foreground">Not set</span>
+    ) : (
+        <MoneyText
+            amountPaisa={Math.round(Number(price) * 100)}
+            currencyCode={tenant?.currency_code}
+        />
     );
 }
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class SaveProduct
 {
     /**
-     * @param  array{category_id: int, sku: string, name: string, image_url: string|null, is_active: bool, price: string}  $data
+     * @param  array{category_id: int, sku: string, name: string, image_url: string|null, is_active: bool, prices: array<int, string|null>}  $data
      */
     public function handle(?Product $product, array $data, TenantContext $context): Product
     {
@@ -25,16 +25,20 @@ class SaveProduct
             ]);
             $product->save();
 
-            ProductBranchPrice::updateOrCreate(
-                [
-                    'branch_id' => $context->branchOrFail()->getKey(),
-                    'product_id' => $product->getKey(),
-                ],
-                [
-                    'price' => $data['price'],
+            foreach ($data['prices'] as $branchId => $price) {
+                $key = ['branch_id' => $branchId, 'product_id' => $product->getKey()];
+
+                if ($price === null) {
+                    ProductBranchPrice::query()->where($key)->delete();
+
+                    continue;
+                }
+
+                ProductBranchPrice::updateOrCreate($key, [
+                    'price' => $price,
                     'currency_code' => $context->tenantOrFail()->currency_code,
-                ],
-            );
+                ]);
+            }
 
             return $product;
         });

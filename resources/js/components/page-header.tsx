@@ -10,7 +10,10 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
     return (
         <header className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1">
-                <h1 className="text-2xl font-semibold tracking-tight">
+                <h1
+                    tabIndex={-1}
+                    className="text-2xl font-semibold tracking-tight outline-none"
+                >
                     {title}
                 </h1>
                 {description && (

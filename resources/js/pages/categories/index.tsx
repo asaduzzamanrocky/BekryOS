@@ -1,10 +1,16 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Plus, Tags } from 'lucide-react';
+import { useState } from 'react';
+import { CategoryFormModal } from '@/components/category-form-modal';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
-import { Pagination } from '@/components/pagination';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { RowActions } from '@/components/row-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useRecordDialog } from '@/hooks/use-record-dialog';
+import { destroy } from '@/routes/categories';
 
 type Category = {
     id: number;
@@ -26,6 +32,26 @@ type Props = {
 
 export default function CategoriesIndex({ categories, errors }: Props) {
     const items = categories.data;
+    const formDialog = useRecordDialog<Category>();
+    const deleteDialog = useRecordDialog<Category>();
+    const [deleting, setDeleting] = useState(false);
+
+    function deleteCategory() {
+        if (!deleteDialog.record) {
+            return;
+        }
+
+        router.visit(destroy(deleteDialog.record.id), {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['categories'],
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                deleteDialog.close();
+            },
+        });
+    }
 
     return (
         <>
@@ -35,11 +61,9 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                     title="Categories"
                     description="Organize the products sold by your bakery."
                     action={
-                        <Button asChild>
-                            <Link href="/categories/create">
-                                <Plus aria-hidden="true" />
-                                New category
-                            </Link>
+                        <Button onClick={() => formDialog.show(null)}>
+                            <Plus aria-hidden="true" />
+                            Add category
                         </Button>
                     }
                 />
@@ -49,7 +73,7 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                         {errors?.category && (
                             <p
                                 role="alert"
-                                className="border-b border-destructive/20 bg-destructive/5 px-5 py-3 text-sm text-destructive"
+                                className="border-b border-destructive/20 px-5 py-3 text-sm text-destructive"
                             >
                                 {errors.category}
                             </p>
@@ -59,7 +83,7 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                                 <EmptyState
                                     title="No categories yet"
                                     description="Create a category before adding your first products."
-                                    icon={Pencil}
+                                    icon={Tags}
                                 />
                             </div>
                         ) : (
@@ -91,38 +115,19 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                                                     {category.products_count}
                                                 </td>
                                                 <td className="px-5 py-4">
-                                                    <div className="flex justify-end gap-2">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Edit ${category.name}`}
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={`/categories/${category.id}/edit`}
-                                                            >
-                                                                <Pencil aria-hidden="true" />
-                                                            </Link>
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Delete ${category.name}`}
-                                                            onClick={() => {
-                                                                if (
-                                                                    window.confirm(
-                                                                        `Delete ${category.name}?`,
-                                                                    )
-                                                                ) {
-                                                                    router.delete(
-                                                                        `/categories/${category.id}`,
-                                                                    );
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Trash2 aria-hidden="true" />
-                                                        </Button>
-                                                    </div>
+                                                    <RowActions
+                                                        name={category.name}
+                                                        onEdit={() =>
+                                                            formDialog.show(
+                                                                category,
+                                                            )
+                                                        }
+                                                        onDelete={() =>
+                                                            deleteDialog.show(
+                                                                category,
+                                                            )
+                                                        }
+                                                    />
                                                 </td>
                                             </tr>
                                         ))}
@@ -140,6 +145,22 @@ export default function CategoriesIndex({ categories, errors }: Props) {
                     </CardContent>
                 </Card>
             </main>
+
+            <CategoryFormModal
+                key={formDialog.key}
+                open={formDialog.open}
+                category={formDialog.record}
+                onClose={formDialog.close}
+            />
+            <ConfirmDialog
+                open={deleteDialog.open}
+                title={`Delete ${deleteDialog.record?.name}?`}
+                description="This cannot be undone. A category that still has products cannot be deleted."
+                confirmLabel="Delete category"
+                processing={deleting}
+                onConfirm={deleteCategory}
+                onClose={deleteDialog.close}
+            />
         </>
     );
 }

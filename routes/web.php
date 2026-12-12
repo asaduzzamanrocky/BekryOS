@@ -17,9 +17,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::put('active-branch', [ActiveBranchController::class, 'update'])
         ->name('active-branch.update');
-    Route::resource('categories', CategoryController::class)->except('show');
-    Route::resource('products', ProductController::class)->except('show')
-        ->middleware('branch.active');
+
+    // Adding and editing happen in a dialog on the list pages. These redirects
+    // keep old bookmarks to the former form pages working.
+    foreach (['categories', 'products'] as $resource) {
+        Route::redirect("{$resource}/create", "/{$resource}");
+        Route::redirect("{$resource}/{id}/edit", "/{$resource}");
+    }
+
+    Route::resource('categories', CategoryController::class)
+        ->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('products', ProductController::class)
+        ->only(['index', 'store', 'update', 'destroy']);
+
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
 });
 
