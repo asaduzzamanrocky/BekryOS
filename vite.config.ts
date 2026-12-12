@@ -9,7 +9,11 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                'resources/js/pos/main.tsx',
+            ],
             refresh: true,
             fonts: [
                 google('Inter', { weights: [400, 500, 600, 700] }),

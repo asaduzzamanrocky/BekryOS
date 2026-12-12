@@ -6,6 +6,9 @@ use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property string $price
+ */
 class ProductBranchPrice extends Model
 {
     use BelongsToTenant;

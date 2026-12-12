@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::view('pos', 'pos')->name('pos');
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::put('active-branch', [ActiveBranchController::class, 'update'])
         ->name('active-branch.update');
