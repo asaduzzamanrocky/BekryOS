@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { PaymentReferenceDialog } from '@/pos/payment-reference-dialog';
+import { SplitPaymentEditor } from '@/pos/split-payment-editor';
+import type { SplitPaymentDraft } from '@/pos/split-payment-editor';
 import { useShortcut } from '@/hooks/use-shortcut';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, formatMoney, t, toAsciiDigits } from '@/lib/i18n';
@@ -100,6 +103,10 @@ function CheckoutForm({
     const [discountInput, setDiscountInput] = useState('');
     const [cashInput, setCashInput] = useState('');
     const [reference, setReference] = useState('');
+    const [senderNumber, setSenderNumber] = useState('');
+    const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
+    const [splitEnabled, setSplitEnabled] = useState(false);
+    const [splitRows, setSplitRows] = useState<SplitPaymentDraft[]>([]);
     const [customerPhone, setCustomerPhone] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [sendSms, setSendSms] = useState(false);
@@ -112,7 +119,7 @@ function CheckoutForm({
     const method = catalog.payment_methods.find(
         ({ value }) => value === methodValue,
     );
-    const isCash = method?.value === 'cash';
+    const isCash = !splitEnabled && method?.type === 'cash';
     const discount = parsePaisa(discountInput);
     const cash = parsePaisa(cashInput);
     const { subtotal, vat, total } = cartTotals(
@@ -121,19 +128,65 @@ function CheckoutForm({
         catalog.tax,
     );
     const discountInvalid = discount === null || discount > subtotal;
-    const cashShort = cashInput !== '' && (cash === null || cash < total);
+    const splitFee = splitRows.reduce((sum, row) => {
+        const rowMethod = catalog.payment_methods.find(
+            (item) => item.value === row.method,
+        );
+        const rowAmount = parsePaisa(row.amount) ?? 0;
+        return (
+            sum +
+            (rowMethod?.customer_pays_fee
+                ? Math.round((rowAmount * rowMethod.fee_percent) / 100)
+                : 0)
+        );
+    }, 0);
+    const fee = splitEnabled
+        ? splitFee
+        : method?.customer_pays_fee
+          ? Math.round((total * method.fee_percent) / 100)
+          : 0;
+    const splitBaseTotal = splitRows.reduce(
+        (sum, row) => sum + (parsePaisa(row.amount) ?? 0),
+        0,
+    );
+    const splitDetailsValid = splitRows.every((row) => {
+        const rowMethod = catalog.payment_methods.find(
+            (item) => item.value === row.method,
+        );
+        return (
+            !rowMethod?.requires_trx_id ||
+            (row.reference.trim() !== '' &&
+                toAsciiDigits(row.senderNumber).replace(/\D/g, '').length >= 11)
+        );
+    });
+    const splitValid =
+        !splitEnabled ||
+        (splitRows.length >= 2 &&
+            splitRows.every((row) =>
+                catalog.payment_methods.some(
+                    (item) => item.value === row.method,
+                ),
+            ) &&
+            splitBaseTotal === total &&
+            splitDetailsValid &&
+            splitRows.every((row) => (parsePaisa(row.amount) ?? 0) > 0));
+    const amountDue = total + fee;
+    const cashShort = cashInput !== '' && (cash === null || cash < amountDue);
     const overLimit = total > MAX_AMOUNT_PAISA;
     const canPay =
         !processing &&
         !discountInvalid &&
         !overLimit &&
-        method !== undefined &&
-        (!isCash || (cash !== null && cash >= total)) &&
+        (splitEnabled ? splitValid : method !== undefined) &&
+        (splitEnabled || !isCash || (cash !== null && cash >= amountDue)) &&
         (!sendSms || toAsciiDigits(customerPhone).trim() !== '') &&
-        (!method.is_wallet || reference.trim() !== '');
+        (splitEnabled ||
+            !method?.requires_trx_id ||
+            (reference.trim() !== '' &&
+                toAsciiDigits(senderNumber).replace(/\D/g, '').length >= 11));
 
     async function pay() {
-        if (!canPay || !method) {
+        if (!canPay || (!method && !splitEnabled)) {
             return;
         }
 
@@ -153,13 +206,29 @@ function CheckoutForm({
                 sms_phone: sendSms
                     ? toAsciiDigits(customerPhone).trim() || null
                     : null,
-                payment_method: method.value,
-                ...(isCash
-                    ? { cash_tendered_paisa: cash }
-                    : {
-                          payment_reference:
-                              toAsciiDigits(reference).trim() || null,
-                      }),
+                payment_method: splitEnabled
+                    ? splitRows[0].method
+                    : method?.value,
+                ...(splitEnabled
+                    ? {
+                          payments: splitRows.map((row) => ({
+                              method: row.method,
+                              amount_paisa: parsePaisa(row.amount),
+                              reference: row.reference || null,
+                              sender_number:
+                                  toAsciiDigits(row.senderNumber) || null,
+                          })),
+                      }
+                    : isCash
+                      ? { cash_tendered_paisa: cash }
+                      : method?.requires_trx_id
+                        ? {
+                              payment_reference:
+                                  toAsciiDigits(reference).trim() || null,
+                              sender_number:
+                                  toAsciiDigits(senderNumber).trim() || null,
+                          }
+                        : {}),
             });
 
             clearCart();
@@ -180,7 +249,7 @@ function CheckoutForm({
 
     useShortcut('F9', () => {
         // The usual thing that is still missing is the cash.
-        if (isCash && (cash === null || cash < total || cashInput === '')) {
+        if (isCash && (cash === null || cash < amountDue || cashInput === '')) {
             document.getElementById('cash-tendered')?.focus();
         } else {
             void pay();
@@ -188,241 +257,352 @@ function CheckoutForm({
     });
 
     return (
-        <form
-            className="space-y-3 border-t p-4"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void pay();
-            }}
-        >
-            <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{t('Subtotal')}</span>
-                <MoneyText amountPaisa={subtotal} currencyCode={currency} />
-            </div>
-            <div className="space-y-1">
-                <div className="flex items-center justify-between gap-4">
-                    <Label htmlFor="discount">{t('Discount')}</Label>
-                    <Input
-                        id="discount"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="0.00"
-                        value={discountInput}
-                        onChange={(event) =>
-                            setDiscountInput(event.target.value)
-                        }
-                        aria-invalid={discountInvalid}
-                        aria-describedby="discount-error"
-                        className="h-12 w-36 text-right"
-                    />
-                </div>
-                <InputError
-                    id="discount-error"
-                    message={
-                        discountInvalid
-                            ? t(
-                                  'Enter a valid discount no greater than the subtotal.',
-                              )
-                            : undefined
-                    }
-                />
-            </div>
-            {vat > 0 && (
-                <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>
-                        {t(
-                            catalog.tax.included
-                                ? 'Includes VAT (:rate%)'
-                                : 'VAT (:rate%)',
-                            {
-                                rate: displayDigits(
-                                    catalog.tax.basis_points / 100,
-                                ),
-                            },
-                        )}
+        <>
+            <form
+                className="space-y-3 border-t p-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void pay();
+                }}
+            >
+                <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">
+                        {t('Subtotal')}
                     </span>
-                    <MoneyText amountPaisa={vat} currencyCode={currency} />
+                    <MoneyText amountPaisa={subtotal} currencyCode={currency} />
                 </div>
-            )}
-            <div className="flex justify-between text-lg font-semibold">
-                <span>{t('Total due')}</span>
-                <MoneyText amountPaisa={total} currencyCode={currency} />
-            </div>
-
-            {catalog.payment_methods.length > 1 && (
-                <fieldset className="flex flex-wrap gap-2">
-                    <legend className="sr-only">{t('Payment method')}</legend>
-                    {catalog.payment_methods.map(({ value, label }) => (
-                        <label
-                            key={value}
-                            className="flex min-h-12 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-                        >
-                            <input
-                                type="radio"
-                                name="payment-method"
-                                value={value}
-                                checked={value === methodValue}
-                                onChange={() => {
-                                    setMethodValue(value);
-                                    setError(undefined);
-                                }}
-                                className="sr-only"
-                            />
-                            {label}
-                        </label>
-                    ))}
-                </fieldset>
-            )}
-
-            {isCash && (
-                <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                        <Label htmlFor="cash-tendered" className="mr-auto">
-                            {t('Cash received')}
-                        </Label>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-12"
-                            onClick={() =>
-                                setCashInput((total / 100).toFixed(2))
-                            }
-                        >
-                            {t('Exact')}
-                        </Button>
+                <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="discount">{t('Discount')}</Label>
                         <Input
-                            id="cash-tendered"
+                            id="discount"
                             inputMode="decimal"
                             autoComplete="off"
                             placeholder="0.00"
-                            value={cashInput}
+                            value={discountInput}
                             onChange={(event) =>
-                                setCashInput(event.target.value)
+                                setDiscountInput(event.target.value)
                             }
-                            aria-invalid={cashShort}
+                            aria-invalid={discountInvalid}
+                            aria-describedby="discount-error"
                             className="h-12 w-36 text-right"
                         />
                     </div>
-                    <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">
-                            {t('Change')}
+                    <InputError
+                        id="discount-error"
+                        message={
+                            discountInvalid
+                                ? t(
+                                      'Enter a valid discount no greater than the subtotal.',
+                                  )
+                                : undefined
+                        }
+                    />
+                </div>
+                {vat > 0 && (
+                    <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>
+                            {t(
+                                catalog.tax.included
+                                    ? 'Includes VAT (:rate%)'
+                                    : 'VAT (:rate%)',
+                                {
+                                    rate: displayDigits(
+                                        catalog.tax.basis_points / 100,
+                                    ),
+                                },
+                            )}
                         </span>
-                        <MoneyText
-                            amountPaisa={Math.max(0, (cash ?? 0) - total)}
-                            currencyCode={currency}
-                        />
+                        <MoneyText amountPaisa={vat} currencyCode={currency} />
                     </div>
+                )}
+                <div className="flex justify-between text-lg font-semibold">
+                    <span>{t('Total due')}</span>
+                    <MoneyText
+                        amountPaisa={amountDue}
+                        currencyCode={currency}
+                    />
                 </div>
-            )}
+                {fee > 0 && (
+                    <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{t('Payment fee')}</span>
+                        <MoneyText amountPaisa={fee} currencyCode={currency} />
+                    </div>
+                )}
 
-            {method && !isCash && (
-                <div className="space-y-2">
-                    {method.number && (
-                        <p className="text-sm">
-                            {t('Ask the customer to pay :amount to', {
-                                amount: formatMoney(total, currency),
-                            })}{' '}
-                            <strong className="whitespace-nowrap">
-                                {displayDigits(method.number)}
-                            </strong>{' '}
-                            (
-                            {method.account_type === 'personal'
-                                ? t('Personal')
-                                : t('Merchant')}
-                            )
-                        </p>
-                    )}
-                    <div className="flex items-center gap-3">
-                        <Label htmlFor="payment-reference" className="shrink-0">
-                            {method.is_wallet
-                                ? t('TrxID')
-                                : t('Approval code (optional)')}
-                        </Label>
-                        <Input
-                            id="payment-reference"
-                            autoComplete="off"
-                            maxLength={64}
-                            value={reference}
-                            onChange={(event) =>
-                                setReference(event.target.value)
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={splitEnabled}
+                        onChange={(event) => {
+                            const enabled = event.target.checked;
+                            setSplitEnabled(enabled);
+                            if (enabled) {
+                                const first =
+                                    catalog.payment_methods[0]?.value ?? '';
+                                const second =
+                                    catalog.payment_methods[1]?.value ?? first;
+                                const firstPaisa = Math.floor(total / 2);
+                                setSplitRows([
+                                    {
+                                        id: Date.now(),
+                                        method: first,
+                                        amount: (firstPaisa / 100).toFixed(2),
+                                        reference: '',
+                                        senderNumber: '',
+                                    },
+                                    {
+                                        id: Date.now() + 1,
+                                        method: second,
+                                        amount: (
+                                            (total - firstPaisa) /
+                                            100
+                                        ).toFixed(2),
+                                        reference: '',
+                                        senderNumber: '',
+                                    },
+                                ]);
                             }
-                            className="h-12"
-                        />
+                        }}
+                    />
+                    {t('Split payment')}
+                </label>
+
+                {splitEnabled ? (
+                    <SplitPaymentEditor
+                        methods={catalog.payment_methods}
+                        rows={splitRows}
+                        totalPaisa={total}
+                        currencyCode={currency}
+                        onChange={setSplitRows}
+                    />
+                ) : (
+                    catalog.payment_methods.length > 1 && (
+                        <fieldset className="flex flex-wrap gap-2">
+                            <legend className="sr-only">
+                                {t('Payment method')}
+                            </legend>
+                            {catalog.payment_methods.map(({ value, label }) => (
+                                <label
+                                    key={value}
+                                    className="flex min-h-12 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="payment-method"
+                                        value={value}
+                                        checked={value === methodValue}
+                                        onChange={() => {
+                                            setMethodValue(value);
+                                            setError(undefined);
+                                            setReference('');
+                                            setSenderNumber('');
+                                            if (
+                                                catalog.payment_methods.find(
+                                                    (item) =>
+                                                        item.value === value,
+                                                )?.requires_trx_id
+                                            ) {
+                                                setReferenceDialogOpen(true);
+                                            }
+                                        }}
+                                        className="sr-only"
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </fieldset>
+                    )
+                )}
+
+                {isCash && (
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <Label htmlFor="cash-tendered" className="mr-auto">
+                                {t('Cash received')}
+                            </Label>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="min-h-12"
+                                onClick={() =>
+                                    setCashInput((amountDue / 100).toFixed(2))
+                                }
+                            >
+                                {t('Exact')}
+                            </Button>
+                            <Input
+                                id="cash-tendered"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                placeholder="0.00"
+                                value={cashInput}
+                                onChange={(event) =>
+                                    setCashInput(event.target.value)
+                                }
+                                aria-invalid={cashShort}
+                                className="h-12 w-36 text-right"
+                            />
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">
+                                {t('Change')}
+                            </span>
+                            <MoneyText
+                                amountPaisa={Math.max(0, (cash ?? 0) - total)}
+                                currencyCode={currency}
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {catalog.sms_receipts && (
-                <fieldset className="space-y-2">
-                    <legend className="sr-only">{t('SMS receipt')}</legend>
-                    <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3">
-                        <input
-                            type="checkbox"
-                            checked={sendSms}
-                            onChange={(event) => setSendSms(event.target.checked)}
-                            className="size-5 accent-primary"
-                        />
-                        <span className="font-medium">{t('Send SMS receipt')}</span>
-                    </label>
-                    {sendSms && (
-                        <div className="flex items-center gap-3">
-                            <Label htmlFor="customer-phone" className="mr-auto">
-                                {t('SMS receipt to')}
-                            </Label>
-                            <Input
-                                id="customer-phone"
-                                type="tel"
-                                autoComplete="off"
-                                placeholder="01XXXXXXXXX"
-                                maxLength={30}
-                                value={customerPhone}
-                                onChange={(event) =>
-                                    setCustomerPhone(event.target.value)
-                                }
-                                className="h-12 w-44"
-                            />
+                {!splitEnabled && method?.requires_trx_id && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setReferenceDialogOpen(true)}
+                    >
+                        {reference && senderNumber
+                            ? t('Payment details entered')
+                            : t('Enter TrxID and sender number')}
+                    </Button>
+                )}
+
+                {!splitEnabled &&
+                    method &&
+                    !isCash &&
+                    !method.requires_trx_id && (
+                        <div className="space-y-2">
+                            {method.number && (
+                                <p className="text-sm">
+                                    {t('Ask the customer to pay :amount to', {
+                                        amount: formatMoney(total, currency),
+                                    })}{' '}
+                                    <strong className="whitespace-nowrap">
+                                        {displayDigits(method.number)}
+                                    </strong>{' '}
+                                    (
+                                    {method.account_type === 'personal'
+                                        ? t('Personal')
+                                        : t('Merchant')}
+                                    )
+                                </p>
+                            )}
+                            <div className="flex items-center gap-3">
+                                <Label
+                                    htmlFor="payment-reference"
+                                    className="shrink-0"
+                                >
+                                    {method.is_wallet
+                                        ? t('TrxID')
+                                        : t('Approval code (optional)')}
+                                </Label>
+                                <Input
+                                    id="payment-reference"
+                                    autoComplete="off"
+                                    maxLength={64}
+                                    value={reference}
+                                    onChange={(event) =>
+                                        setReference(event.target.value)
+                                    }
+                                    className="h-12"
+                                />
+                            </div>
                         </div>
                     )}
-                    {sendSms && customerPhone.trim() !== '' && (
-                        <div className="flex items-center gap-3">
-                            <Label htmlFor="customer-name" className="mr-auto">
-                                {t('Name (optional)')}
-                            </Label>
-                            <Input
-                                id="customer-name"
-                                autoComplete="off"
-                                maxLength={100}
-                                value={customerName}
-                                onChange={(event) =>
-                                    setCustomerName(event.target.value)
-                                }
-                                className="h-12 w-44"
-                            />
-                        </div>
-                    )}
-                </fieldset>
-            )}
 
-            <InputError
-                message={
-                    overLimit
-                        ? t('This sale exceeds the supported total.')
-                        : error
-                }
+                {catalog.sms_receipts && (
+                    <fieldset className="space-y-2">
+                        <legend className="sr-only">{t('SMS receipt')}</legend>
+                        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3">
+                            <input
+                                type="checkbox"
+                                checked={sendSms}
+                                onChange={(event) =>
+                                    setSendSms(event.target.checked)
+                                }
+                                className="size-5 accent-primary"
+                            />
+                            <span className="font-medium">
+                                {t('Send SMS receipt')}
+                            </span>
+                        </label>
+                        {sendSms && (
+                            <div className="flex items-center gap-3">
+                                <Label
+                                    htmlFor="customer-phone"
+                                    className="mr-auto"
+                                >
+                                    {t('SMS receipt to')}
+                                </Label>
+                                <Input
+                                    id="customer-phone"
+                                    type="tel"
+                                    autoComplete="off"
+                                    placeholder="01XXXXXXXXX"
+                                    maxLength={30}
+                                    value={customerPhone}
+                                    onChange={(event) =>
+                                        setCustomerPhone(event.target.value)
+                                    }
+                                    className="h-12 w-44"
+                                />
+                            </div>
+                        )}
+                        {sendSms && customerPhone.trim() !== '' && (
+                            <div className="flex items-center gap-3">
+                                <Label
+                                    htmlFor="customer-name"
+                                    className="mr-auto"
+                                >
+                                    {t('Name (optional)')}
+                                </Label>
+                                <Input
+                                    id="customer-name"
+                                    autoComplete="off"
+                                    maxLength={100}
+                                    value={customerName}
+                                    onChange={(event) =>
+                                        setCustomerName(event.target.value)
+                                    }
+                                    className="h-12 w-44"
+                                />
+                            </div>
+                        )}
+                    </fieldset>
+                )}
+
+                <InputError
+                    message={
+                        overLimit
+                            ? t('This sale exceeds the supported total.')
+                            : error
+                    }
+                />
+                <Button
+                    type="submit"
+                    disabled={!canPay}
+                    aria-keyshortcuts="F9"
+                    className="min-h-14 w-full text-base"
+                >
+                    {processing && <Spinner />}
+                    {t('Pay')}
+                    <kbd className="font-sans text-xs font-normal opacity-80 max-lg:hidden">
+                        F9
+                    </kbd>
+                </Button>
+            </form>
+            <PaymentReferenceDialog
+                method={splitEnabled ? undefined : method}
+                open={referenceDialogOpen}
+                reference={reference}
+                senderNumber={senderNumber}
+                onReferenceChange={setReference}
+                onSenderNumberChange={setSenderNumber}
+                onClose={() => setReferenceDialogOpen(false)}
             />
-            <Button
-                type="submit"
-                disabled={!canPay}
-                aria-keyshortcuts="F9"
-                className="min-h-14 w-full text-base"
-            >
-                {processing && <Spinner />}
-                {t('Pay')}
-                <kbd className="font-sans text-xs font-normal opacity-80 max-lg:hidden">
-                    F9
-                </kbd>
-            </Button>
-        </form>
+        </>
     );
 }
 

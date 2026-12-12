@@ -1,19 +1,19 @@
 <?php
 
+use App\Http\Controllers\AccountsController;
 use App\Http\Controllers\ActiveBranchController;
 use App\Http\Controllers\CashShiftController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeliveriesController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\PaymentMethodsController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosReceiptController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
-use App\Http\Controllers\AccountsController;
-use App\Http\Controllers\DeliveriesController;
 use App\Http\Controllers\StockController;
-use App\Http\Controllers\PaymentMethodsController;
-use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 // Guests are sent on to the login page.
@@ -58,17 +58,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('sales.index');
     Route::middleware('can:view-reports')->group(function () {
         Route::get('accounts', [AccountsController::class, 'index'])->name('accounts.index');
-        Route::post('accounts/expenses', [AccountsController::class, 'expense'])->name('accounts.expenses.store');
-        Route::post('accounts/transfers', [AccountsController::class, 'transfer'])->name('accounts.transfers.store');
-    });
-    Route::middleware('can:view-reports')->group(function () {
-        Route::get('accounts/list', [AccountsController::class, 'index'])->name('accounts.list');
-        Route::get('accounts/expenses', [AccountsController::class, 'index'])->name('accounts.expenses');
-        Route::get('accounts/income', [AccountsController::class, 'index'])->name('accounts.income');
-        Route::get('accounts/transfers', [AccountsController::class, 'index'])->name('accounts.transfers');
-        Route::get('accounts/day-book', [AccountsController::class, 'index'])->name('accounts.day-book');
-        Route::get('accounts/books', [AccountsController::class, 'index'])->name('accounts.books');
-        Route::get('accounts/reports', [AccountsController::class, 'index'])->name('accounts.reports');
+        Route::get('accounts/list', [AccountsController::class, 'accountList'])->name('accounts.list');
+        Route::post('accounts/list', [AccountsController::class, 'createAccount'])->name('accounts.list.store');
+        Route::put('accounts/list/{account}', [AccountsController::class, 'updateAccount'])->name('accounts.list.update');
+        Route::post('accounts/list/{account}/deactivate', [AccountsController::class, 'deactivateAccount'])->name('accounts.list.deactivate');
+        Route::get('accounts/expenses', [AccountsController::class, 'expenses'])->name('accounts.expenses');
+        Route::get('accounts/income', [AccountsController::class, 'income'])->name('accounts.income');
+        Route::get('accounts/transfers', [AccountsController::class, 'transfers'])->name('accounts.transfers');
+        Route::post('accounts/{kind}', [AccountsController::class, 'createTransaction'])
+            ->whereIn('kind', ['expense', 'income', 'transfer'])
+            ->name('accounts.transactions.store');
+        Route::post('accounts/transactions/{transaction}/reverse', [AccountsController::class, 'reverseTransaction'])
+            ->name('accounts.transactions.reverse');
+        Route::get('accounts/day-book', [AccountsController::class, 'dayBook'])->name('accounts.day-book');
+        Route::get('accounts/books', [AccountsController::class, 'books'])->name('accounts.books');
+        Route::get('accounts/reports', [AccountsController::class, 'reports'])->name('accounts.reports');
+        Route::get('accounts/reports/export', [AccountsController::class, 'exportReports'])->name('accounts.reports.export');
         Route::get('payment-methods', [PaymentMethodsController::class, 'index'])->name('payment-methods.index');
         Route::post('payment-methods', [PaymentMethodsController::class, 'store'])->name('payment-methods.store');
         Route::put('payment-methods/{method}', [PaymentMethodsController::class, 'update'])->name('payment-methods.update');

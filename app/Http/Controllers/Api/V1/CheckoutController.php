@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Sales\CheckoutSale;
-use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Rules\Phone;
 use App\Services\TenantContext;
@@ -16,8 +15,7 @@ class CheckoutController extends Controller
 {
     public function store(Request $request, TenantContext $context, CheckoutSale $checkout): JsonResponse
     {
-        $methodCode = (string) $request->input('payment_method', PaymentMethod::Cash->value);
-        $method = PaymentMethod::tryFrom($methodCode);
+        $methodCode = (string) $request->input('payment_method', 'cash');
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
@@ -25,11 +23,11 @@ class CheckoutController extends Controller
             'discount_paisa' => ['sometimes', 'required', 'integer', 'min:0', 'max:999999999999'],
             'payment_method' => ['sometimes', 'string', 'max:30'],
             'payment_reference' => [
-                Rule::requiredIf($method?->isMobileWallet() === true),
                 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\- ]+$/',
             ],
+            'sender_number' => ['nullable', 'string', 'max:30', new Phone],
             'cash_tendered_paisa' => [
-                Rule::requiredIf($methodCode === PaymentMethod::Cash->value),
+                Rule::requiredIf(fn (): bool => $methodCode === 'cash' && ! $request->filled('payments')),
                 'integer', 'min:0', 'max:999999999999',
             ],
             'customer_name' => ['nullable', 'string', 'max:100'],
@@ -46,6 +44,8 @@ class CheckoutController extends Controller
             'payments' => ['sometimes', 'array', 'min:2', 'max:10'],
             'payments.*.method' => ['required', 'string', 'max:30'],
             'payments.*.amount_paisa' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'payments.*.reference' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\- ]+$/'],
+            'payments.*.sender_number' => ['nullable', 'string', 'max:30', new Phone],
         ], [
             'payment_reference.required' => __('Enter the TrxID from the customer’s payment.'),
         ]);
@@ -58,6 +58,7 @@ class CheckoutController extends Controller
             $context,
             $methodCode,
             $validated['payment_reference'] ?? null,
+            PhoneNumber::normalize($validated['sender_number'] ?? null),
             $validated['customer_name'] ?? null,
             PhoneNumber::normalize($validated['customer_phone'] ?? null),
             [

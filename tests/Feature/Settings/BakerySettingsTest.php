@@ -211,16 +211,9 @@ it('does not let one bakery take over a login shared with another', function () 
     ]))->assertSessionHasErrors('email');
 });
 
-it('requires a wallet number and at least one method', function () {
+it('does not accept legacy branch payment settings updates', function () {
     $url = '/settings/branches/'.demoBranch('BR01')->getKey().'/payments';
-    $wallet = ['enabled' => false, 'number' => null, 'account_type' => 'merchant'];
-    $methods = ['cash' => ['enabled' => false], 'card' => ['enabled' => false], 'bkash' => $wallet, 'nagad' => $wallet, 'rocket' => $wallet];
-
-    $this->actingAs(demoUser('manager1'))->put($url, ['methods' => $methods])->assertSessionHasErrors('methods');
-    $this->actingAs(demoUser('manager1'))->put($url, ['methods' => [...$methods, 'bkash' => [...$wallet, 'enabled' => true]]])
-        ->assertSessionHasErrors('methods.bkash.number');
-    $this->actingAs(demoUser('manager1'))->put($url, ['methods' => [...$methods, 'bkash' => [...$wallet, 'enabled' => true, 'number' => '01712345678']]])
-        ->assertSessionHasNoErrors();
+    $this->actingAs(demoUser('manager1'))->put($url, ['methods' => []])->assertNotFound();
 });
 
 it('saves each person\'s own preferences', function () {
@@ -268,16 +261,23 @@ it('takes a wallet payment with its TrxID and refuses a disabled method', functi
         'items' => [['product_id' => DB::table('products')->where('sku', 'BRD-001')->value('id'), 'quantity' => 1]],
         'payment_method' => 'bkash',
         'payment_reference' => '9HK2ABC123',
+        'sender_number' => '01711111111',
     ];
 
     $this->actingAs($cashier)->postJson('/api/v1/pos/sales', $payload)->assertJsonValidationErrors('payment_method');
 
     app(TenantContext::class)->set(demoTenant());
-    demoBranch('BR01')->settings->fill(['payment_methods' => ['bkash' => ['enabled' => true, 'number' => '01712345678']]])->save();
+    $branch = demoBranch('BR01');
+    $methodId = DB::table('payment_methods')->where('tenant_id', $branch->tenant_id)->where('code', 'bkash')->value('id');
+    DB::table('branch_payment_methods')->where('branch_id', $branch->id)->where('payment_method_id', $methodId)
+        ->update(['is_active' => true, 'wallet_number_override' => '01712345678']);
 
     $this->actingAs($cashier)->postJson('/api/v1/pos/sales', [...$payload, 'payment_reference' => null])->assertJsonValidationErrors('payment_reference');
     $this->actingAs($cashier)->postJson('/api/v1/pos/sales', $payload)->assertCreated()
         ->assertJsonPath('total_paisa', 8000)
         ->assertJsonPath('change_paisa', 0);
-    $this->assertDatabaseHas('payments', ['method' => 'bkash', 'reference' => '9HK2ABC123', 'amount' => 80]);
+    $this->assertDatabaseHas('payments', ['method' => 'bkash', 'reference' => '9HK2ABC123', 'sender_number' => '8801711111111', 'amount' => 80]);
+    $this->actingAs($cashier)->getJson('/api/v1/pos/sales')
+        ->assertOk()
+        ->assertJsonPath('sales.0.method', 'bKash');
 });

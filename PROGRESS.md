@@ -1,54 +1,17 @@
 # BakeryOS current status
 
-| Part | Status | Verified |
-| --- | --- | --- |
-| A1 Delivery duplicate removal | ✅ | Parcel migration merged existing rows into delivery_orders and dropped delivery_parcels; courier code now uses DeliveryOrder. |
-| A2 Payment method normalization | ⚠️ | Normalized payment-method tables, migration, management page and legacy `payments.method` compatibility exist; QR/drag uploads and split UI need browser verification. |
-| A3 Accounting resolver/chart | ⚠️ | Expanded chart, branch seeding and AccountResolver exist. Checkout/VAT/card/cash/cash-over-short use resolver paths; dedicated reports/backfill commands need further UI and browser verification. |
-| A4 Delivery zone-only management | ✅ | Delivery zones/time slots are managed on the Delivery menu pages; Settings redirects to dedicated pages. |
-| A5 Receipt sharing | ⚠️ | Shared PrintDialog and print fallback remain; browser/manual print animation verification remains. |
-| A6 Sidebar sales URL | ✅ | Today’s sales points to `/sales?date=today`; no duplicate payment/delivery Settings links remain. |
-| B1 Production batches | ✅ | Real `/production-batches` page, batch list and daily-stock link exist. |
-| B2 Stock ledger | ✅ | Real `/stock-ledger` page with product/type filters exists. |
-| B3 Wastage | ✅ | Real `/wastage` page and stock/accounting popup action exist. |
-| B4 Riders | ✅ | Real `/riders` CRUD popup and today/COD summary exist. |
-| B5 Delivery zones | ✅ | Real `/delivery-zones` zones and time-slot CRUD popups exist. |
-| B6 Accounts pages | ⚠️ | Real routes exist for list, expenses, income, transfers, day book, books and reports; current overview/component depth is incomplete for dedicated workflows. |
-| B7 Payment methods page | ⚠️ | Real `/payment-methods` cards/add/edit page exists; drag reorder and upload fields are partial. |
-| B8 Sidebar route coverage | ✅ | Owner sidebar route test loads 26/26 sidebar destinations. |
-| C1 POS delivery | ⚠️ | Delivery order backend exists; complete Walk-in/Pickup/Delivery popup and COD/assignment UI need browser verification. |
-| C2 Accounting gaps | ⚠️ | VAT, resolver, card clearing, cash in/out, shift over/short and idempotent backfill command are implemented; reports/UI remain partial. |
-| C3 POS split/payment methods | ⚠️ | Normalized catalog and split-payment backend validation exist; customer QR/TrxID fee UI remains partial. |
-| C4 Printer presets | ⚠️ | 58/76/80/104mm, A4/A5/Letter/Custom paper fields and @page handling exist; live settings UI needs verification. |
-| C5 Bento dashboard | ⚠️ | Core sales, expiry, shift, delivery and recent-sales tiles exist; payment donut, low stock, expenses, production and branch comparison need deeper completion. |
-| C6 Responsive pass | ⚠️ | Existing responsive sidebar/cards/dialogs remain; full 375/768/1024/1440 browser pass is not automated. |
-| C7 Homepage | ⚠️ | Guest landing and logged-in redirect exist; React Three Fiber scene was not added. Static fallback is used. |
-| D Tests/build | ✅ | Full Pest suite and frontend production build pass. |
-
-## Verification
-
-- `php artisan test --compact`: **193 passed, 1,944 assertions**
-- Sidebar route test: **26/26 destinations**
-- `npm run build`: **passed**, 2496 modules transformed
-- Backend migrations applied locally.
-
-## Removed duplicates
-
-- Removed `App\Models\DeliveryParcel`; delivery courier operations now use `DeliveryOrder`.
-- Dropped `delivery_parcels` after migration.
-- Added normalized `payment_methods` and `branch_payment_methods`; removed Settings as the payment source.
-- Added `AccountResolver` and removed Checkout’s on-the-fly account creation.
-- Delivery zones/time slots remain only on the dedicated Delivery menu.
-
-## Commit list in this cleanup
-
-- `83ced5c` — merge parcels, normalize payments, seed chart/resolver and wire sidebar pages
-- Additional backend cleanup and tests are included in the final commit.
-
-## Manual checks
-
-- Payment QR/TrxID, fee and split totals.
-- Delivery popup, rider/courier assignment and COD settlement.
-- Printer presets and browser `@page` size.
-- 1440×900 dashboard and 375px mobile layout.
-- React Three Fiber homepage is intentionally not started as a static fallback milestone item.
+| Workstream                                        | Status | Verified state / remaining work                                                                                                                                                                                                                  |
+| ------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Accounts pages                                    | ⚠️     | Separate pages/routes exist; account posting, reversals, tenant isolation, and CSV totals have focused tests. Still short of the required complete CRUD, filters, pagination, popup validation, and responsive/loading states across every page. |
+| Riders, zones, batches, stock ledger, wastage     | ⚠️     | Reachable pages and basic workflows exist. The required complete CRUD, search/filtering, 25-row pagination, useForm error handling, policies, and focused tests for every module are not all present.                                            |
+| POS payment methods, TrxID, fees, split payments  | ⚠️     | Normalized active branch methods, fee handling, TrxID validation, and exact split-total validation are implemented. Focused API tests pass; the full required POS UI and browser flow are not verified.                                          |
+| POS delivery and COD                              | ⚠️     | Backend can create delivery orders during checkout, but delivery charge inclusion, full delivery popup workflow, COD accounting/settlement, and atomicity coverage are incomplete.                                                               |
+| Deliveries board and riders                       | ⚠️     | Board/list pages and status/COD server actions exist; assignment/status-history/settlement popups and complete rider CRUD are incomplete.                                                                                                        |
+| Payment-method normalization and management       | ⚠️     | Legacy settings data migration and normalized tables are present; Settings fallback is removed. Management UI and image/reorder/branch flows need end-to-end verification and remaining acceptance tests.                                        |
+| Accounting posting and backfill                   | ⚠️     | Balance enforcement, card clearing, VAT, cash movements, shift differences, and idempotent backfill are implemented. Focused regressions pass; full account workflow coverage remains incomplete.                                                |
+| Printer settings                                  | ⚠️     | Paper presets and print sizing support exist; the required settings UI, live receipt preview, and preset-specific print verification are incomplete.                                                                                             |
+| Bento dashboard                                   | ⚠️     | Existing dashboard data is reachable; payment donut, low-stock quick-add, expenses/net, production, branch comparison, and fit requirements remain incomplete.                                                                                   |
+| Homepage 3D                                       | ⚠️     | Guest landing and authenticated redirect exist. React Three Fiber scene, pause/off-screen behavior, and fallback acceptance tests remain incomplete.                                                                                             |
+| Responsive, localization, and policy requirements | ⚠️     | Some pages are responsive and new Bengali strings are present. The requested full-page viewport pass, consistent typed props/useForm UX, and policy coverage are not complete.                                                                   |
+| Sidebar routes and migration coverage             | ⚠️     | The existing Owner sidebar smoke test passes. Required unique-controller/page assertions, Cashier denials for all destinations, and parcel/payment migration regression coverage remain incomplete.                                              |
+| Automated verification                            | ✅     | Full `php artisan test --compact`: 205 passed, 2,181 assertions. `npm run types:check` and `npm run build` pass. Targeted `vp check --fix` and Pint were run on changed files.                                                                   |

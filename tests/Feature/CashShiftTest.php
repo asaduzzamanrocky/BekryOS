@@ -61,9 +61,9 @@ it('does not let someone sell on another person’s shift', function () {
 
 it('works out the expected cash and the difference', function () {
     $branch = demoBranch('BR01');
-    $branchSettings = ['cash' => ['enabled' => true], 'card' => ['enabled' => true]];
     $shift = openCash(demoUser('cashier1'), $branch, 100000);
-    $branch->settings->fill(['payment_methods' => $branchSettings])->save();
+    $cardMethodId = DB::table('payment_methods')->where('tenant_id', $branch->tenant_id)->where('code', 'card')->value('id');
+    DB::table('branch_payment_methods')->where('branch_id', $branch->id)->where('payment_method_id', $cardMethodId)->update(['is_active' => true]);
 
     sell('cashier1')->assertCreated();
     sell('cashier1', ['payment_method' => 'card'])->assertCreated();
@@ -90,6 +90,15 @@ it('works out the expected cash and the difference', function () {
     $this->assertDatabaseHas('cash_shifts', [
         'id' => $shift->id, 'status' => 'closed', 'expected_cash' => 1174.5, 'counted_cash' => 1170, 'difference' => -4.5,
     ]);
+    expect(DB::table('accounting_entries')->whereIn('source_type', ['cash_movement', 'shift_close'])->count())->toBe(3);
+    $unbalanced = DB::table('accounting_lines')
+        ->join('accounting_entries', 'accounting_entries.id', '=', 'accounting_lines.entry_id')
+        ->select('accounting_entries.id')
+        ->groupBy('accounting_entries.id')
+        ->havingRaw('SUM(accounting_lines.debit) <> SUM(accounting_lines.credit)')
+        ->count();
+    expect($unbalanced)->toBe(0);
+
     sell('cashier1')->assertJsonValidationErrors('shift');
 
     $this->actingAs(demoUser('cashier1'))->getJson("/cash-shifts/{$shift->id}/report")

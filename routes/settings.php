@@ -57,7 +57,6 @@ Route::middleware(['auth', 'verified', 'tenant.context'])->group(function () {
     Route::middleware('can:update,branch')->name('settings.')->group(function () {
         Route::put('settings/branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
         Route::put('settings/branches/{branch}/receipt', [BranchController::class, 'updateReceipt'])->name('receipt.update');
-        Route::put('settings/branches/{branch}/payments', [BranchController::class, 'updatePayments'])->name('payments.update');
         Route::put('settings/branches/{branch}/cash-limit', [CashRegisterController::class, 'updateLimit'])->name('cash-limit.update');
         Route::post('settings/branches/{branch}/registers', [CashRegisterController::class, 'store'])->name('registers.store');
         Route::put('settings/branches/{branch}/registers/{register}', [CashRegisterController::class, 'update'])->whereNumber('register')->name('registers.update');

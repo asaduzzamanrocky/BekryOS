@@ -3,22 +3,21 @@
 namespace App\Actions\Sales;
 
 use App\Enums\CashMovementType;
-use App\Enums\PaymentMethod;
 use App\Models\Branch;
 use App\Models\CashShift;
+use App\Models\DeliveryOrder;
+use App\Models\DeliveryZone;
 use App\Models\DeviceSequence;
 use App\Models\Payment;
+use App\Models\PaymentMethod as ConfiguredPaymentMethod;
 use App\Models\Product;
 use App\Models\ProductBranchPrice;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
-use App\Models\DeliveryOrder;
-use App\Models\DeliveryZone;
-use App\Services\SmsSender;
 use App\Services\Accounting;
 use App\Services\AccountResolver;
-use App\Models\PaymentMethod as ConfiguredPaymentMethod;
+use App\Services\SmsSender;
 use App\Services\Stock;
 use App\Services\TenantContext;
 use App\Support\Money;
@@ -52,8 +51,9 @@ class CheckoutSale
         int $discountPaisa,
         int $cashTenderedPaisa,
         TenantContext $context,
-        PaymentMethod|string $method = PaymentMethod::Cash,
+        string $method = 'cash',
         ?string $reference = null,
+        ?string $senderNumber = null,
         ?string $customerName = null,
         ?string $customerPhone = null,
         array $delivery = [],
@@ -62,8 +62,7 @@ class CheckoutSale
         array $splitPayments = [],
     ): array {
         $items = $this->mergeDuplicateLines($items);
-        $methodCode = $method instanceof PaymentMethod ? $method->value : (string) $method;
-        $isCash = $methodCode === 'cash';
+        $methodCode = $method;
 
         $sale = null;
         $receipt = DB::transaction(function () use (
@@ -72,10 +71,9 @@ class CheckoutSale
             $discountPaisa,
             $cashTenderedPaisa,
             $context,
-            $method,
             $methodCode,
-            $isCash,
             $reference,
+            $senderNumber,
             $customerName,
             $customerPhone,
             $delivery,
@@ -103,23 +101,29 @@ class CheckoutSale
                 ]);
             }
 
-            $configuredMethod = ConfiguredPaymentMethod::query()
-                ->where('tenant_id', $tenant->id)
-                ->where('code', $methodCode)
-                ->where('is_active', true)
-                ->first();
-            $pivotActive = $configuredMethod?->branches()
-                ->where('branches.id', $branch->id)
-                ->wherePivot('is_active', true)
-                ->exists() ?? false;
-            $enumMethod = PaymentMethod::tryFrom($methodCode);
-            $legacyActive = $enumMethod ? $branch->settings->accepts($enumMethod) : false;
-            if (! $configuredMethod || (! $pivotActive && ! $legacyActive)) {
-                throw ValidationException::withMessages([
-                    'payment_method' => __('This payment method is switched off for this branch.'),
-                ]);
+            $activeMethods = [];
+            if ($splitPayments === []) {
+                $configuredMethod = $this->activeMethod($tenant->id, $branch->id, $methodCode, 'payment_method');
+                if ($configuredMethod->requires_trx_id && (blank($reference) || blank($senderNumber))) {
+                    throw ValidationException::withMessages([
+                        'payment_reference' => __('Enter the TrxID from the customer’s payment.'),
+                        'sender_number' => __('Enter the sender’s mobile number.'),
+                    ]);
+                }
+                $activeMethods[$methodCode] = $configuredMethod;
+            } else {
+                foreach ($splitPayments as $index => $payment) {
+                    $code = (string) ($payment['method'] ?? '');
+                    $configuredMethod = $this->activeMethod($tenant->id, $branch->id, $code, "payments.{$index}.method");
+                    if ($configuredMethod->requires_trx_id && (blank($payment['reference'] ?? null) || blank($payment['sender_number'] ?? null))) {
+                        throw ValidationException::withMessages([
+                            "payments.{$index}.reference" => __('Enter the TrxID from the customer’s payment.'),
+                            "payments.{$index}.sender_number" => __('Enter the sender’s mobile number.'),
+                        ]);
+                    }
+                    $activeMethods[$code] = $configuredMethod;
+                }
             }
-
             $productIds = array_column($items, 'product_id');
             $products = Product::query()
                 ->whereKey($productIds)
@@ -198,13 +202,39 @@ class CheckoutSale
                 }
             }
 
-            // Only cash is handed over and can need change. The other methods are
-            // charged for exactly the amount due.
-            if (! $isCash) {
-                $cashTenderedPaisa = $totalPaisa;
+            $allocations = [];
+            $totalFeePaisa = 0;
+            $paymentRows = $splitPayments === []
+                ? [['method' => $methodCode, 'amount_paisa' => $totalPaisa, 'reference' => $reference, 'sender_number' => $senderNumber]]
+                : $splitPayments;
+            foreach ($paymentRows as $payment) {
+                $code = (string) $payment['method'];
+                $baseAmount = (int) $payment['amount_paisa'];
+                $configuredMethod = $activeMethods[$code];
+                $feePaisa = $configuredMethod->customer_pays_fee
+                    ? (int) round($baseAmount * (float) $configuredMethod->fee_percent / 100)
+                    : 0;
+                $totalFeePaisa += $feePaisa;
+                $allocations[] = [
+                    ...$payment,
+                    'method' => $code,
+                    'amount_paisa' => $baseAmount,
+                    'fee_paisa' => $feePaisa,
+                    'charged_paisa' => $baseAmount + $feePaisa,
+                ];
+            }
+            $amountDuePaisa = $totalPaisa + $totalFeePaisa;
+            $cashAmountPaisa = collect($allocations)->sum(fn (array $payment): int => $activeMethods[$payment['method']]->type === 'cash' ? $payment['charged_paisa'] : 0);
+            $isCash = $cashAmountPaisa > 0;
+
+            if ($splitPayments !== []) {
+                $cashTenderedPaisa = $cashAmountPaisa;
+            } elseif (! $isCash) {
+                $cashTenderedPaisa = $amountDuePaisa;
             }
 
-            if ($cashTenderedPaisa < $totalPaisa) {
+            $cashDuePaisa = $cashAmountPaisa;
+            if ($cashTenderedPaisa < $cashDuePaisa) {
                 throw ValidationException::withMessages([
                     'cash_tendered_paisa' => __('Cash tendered must cover the amount due.'),
                 ]);
@@ -305,44 +335,28 @@ class CheckoutSale
                 );
             }
 
-            $changePaisa = $cashTenderedPaisa - $totalPaisa;
-            if ($splitPayments === []) {
+            $changePaisa = $splitPayments === [] && $isCash ? $cashTenderedPaisa - $amountDuePaisa : 0;
+            foreach ($allocations as $payment) {
                 Payment::create([
                     'branch_id' => $branch->getKey(),
                     'sale_id' => $sale->getKey(),
-                    'method' => $methodCode,
-                    'reference' => $reference,
-                    'amount' => Money::fromPaisa($totalPaisa),
-                    'tendered_amount' => Money::fromPaisa($cashTenderedPaisa),
-                    'change_amount' => Money::fromPaisa($changePaisa),
+                    'method' => $payment['method'],
+                    'reference' => $payment['reference'] ?? null,
+                    'sender_number' => $payment['sender_number'] ?? null,
+                    'amount' => Money::fromPaisa($payment['charged_paisa']),
+                    'fee_amount' => Money::fromPaisa($payment['fee_paisa']),
+                    'tendered_amount' => Money::fromPaisa($splitPayments === [] ? $cashTenderedPaisa : $payment['charged_paisa']),
+                    'change_amount' => Money::fromPaisa($splitPayments === [] && $isCash ? $changePaisa : 0),
                     'currency_code' => $tenant->currency_code,
                 ]);
-            } else {
-                foreach ($splitPayments as $payment) {
-                    Payment::create([
-                        'branch_id' => $branch->getKey(),
-                        'sale_id' => $sale->getKey(),
-                        'method' => (string) $payment['method'],
-                        'reference' => $payment['reference'] ?? null,
-                        'amount' => Money::fromPaisa((int) $payment['amount_paisa']),
-                        'tendered_amount' => Money::fromPaisa((int) $payment['amount_paisa']),
-                        'change_amount' => '0.00',
-                        'currency_code' => $tenant->currency_code,
-                    ]);
-                }
             }
 
             $salesAccount = $this->accounts->sales($tenant->id, $branch->id);
             $amount = Money::fromPaisa($totalPaisa);
             $saleLines = [];
-            if ($splitPayments === []) {
-                $assetAccount = $this->accounts->payment($tenant->id, $branch->id, $methodCode);
-                $saleLines[] = ['account_id' => $assetAccount->id, 'debit' => $amount];
-            } else {
-                foreach ($splitPayments as $payment) {
-                    $assetAccount = $this->accounts->payment($tenant->id, $branch->id, (string) $payment['method']);
-                    $saleLines[] = ['account_id' => $assetAccount->id, 'debit' => Money::fromPaisa((int) $payment['amount_paisa'])];
-                }
+            foreach ($allocations as $payment) {
+                $assetAccount = $this->accounts->payment($tenant->id, $branch->id, $payment['method']);
+                $saleLines[] = ['account_id' => $assetAccount->id, 'debit' => Money::fromPaisa($payment['charged_paisa'])];
             }
             $vatAmount = Money::fromPaisa($vatPaisa);
             $salesAmount = $vatPaisa > 0
@@ -351,6 +365,12 @@ class CheckoutSale
             $saleLines[] = ['account_id' => $salesAccount->id, 'credit' => $salesAmount];
             if ($vatPaisa > 0) {
                 $saleLines[] = ['account_id' => $this->accounts->vat($tenant->id, $branch->id)->id, 'credit' => $vatAmount];
+            }
+            if ($totalFeePaisa > 0) {
+                $saleLines[] = [
+                    'account_id' => $this->accounts->otherIncome($tenant->id, $branch->id)->id,
+                    'credit' => Money::fromPaisa($totalFeePaisa),
+                ];
             }
             $this->accounting->post(
                 $tenant->id,
@@ -393,6 +413,8 @@ class CheckoutSale
                 'discount_paisa' => $discountPaisa,
                 'vat_paisa' => $vatPaisa,
                 'total_paisa' => $totalPaisa,
+                'payment_fee_paisa' => $totalFeePaisa,
+                'amount_due_paisa' => $amountDuePaisa,
                 'payment_method' => $methodCode,
                 'cash_tendered_paisa' => $cashTenderedPaisa,
                 'change_paisa' => $changePaisa,
@@ -431,5 +453,24 @@ class CheckoutSale
         }
 
         return array_values($merged);
+    }
+
+    private function activeMethod(int $tenantId, int $branchId, string $code, string $errorKey): ConfiguredPaymentMethod
+    {
+        $method = ConfiguredPaymentMethod::query()
+            ->where('tenant_id', $tenantId)
+            ->where('code', $code)
+            ->where('is_active', true)
+            ->whereHas('branches', fn ($query) => $query
+                ->where('branches.id', $branchId)
+                ->where('branch_payment_methods.is_active', true))
+            ->first();
+        if (! $method) {
+            throw ValidationException::withMessages([
+                $errorKey => __('This payment method is switched off for this branch.'),
+            ]);
+        }
+
+        return $method;
     }
 }

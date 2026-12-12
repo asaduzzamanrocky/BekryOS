@@ -10,12 +10,12 @@ class AccountingAccount extends Model
 {
     protected $fillable = [
         'tenant_id', 'branch_id', 'code', 'name', 'type',
-        'subtype', 'is_cash', 'is_active',
+        'subtype', 'is_cash', 'is_active', 'is_system',
     ];
 
     protected function casts(): array
     {
-        return ['is_cash' => 'boolean', 'is_active' => 'boolean'];
+        return ['is_cash' => 'boolean', 'is_active' => 'boolean', 'is_system' => 'boolean'];
     }
 
     /** @return BelongsTo<Tenant, $this> */

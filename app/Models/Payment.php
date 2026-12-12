@@ -27,7 +27,9 @@ class Payment extends Model
         'sale_id',
         'method',
         'reference',
+        'sender_number',
         'amount',
+        'fee_amount',
         'tendered_amount',
         'change_amount',
         'currency_code',
@@ -37,6 +39,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'fee_amount' => 'decimal:2',
             'tendered_amount' => 'decimal:2',
             'change_amount' => 'decimal:2',
         ];

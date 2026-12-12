@@ -1,77 +1,248 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { GripVertical, Plus, Search } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/native-select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { t } from '@/lib/i18n';
+import type { PaymentMethodPageProps } from '@/types/payment-methods';
+import { PaymentMethodModal } from '@/components/payment-methods/payment-method-modal';
 
-type Method = { id: number; code: string; name_en: string; name_bn: string; type: string; requires_trx_id: boolean; fee_percent: number; is_active: boolean; is_system: boolean; branches: { id: number }[] };
-
-export default function PaymentMethodsIndex({ methods, branches, accounts }: { methods: Method[]; branches: {id:number;name:string}[]; accounts:any[] }) {
-    const [editing, setEditing] = useState<Method | null>(null);
+export default function PaymentMethodsIndex({
+    methods,
+    branches,
+    accounts,
+    selectedBranchId,
+    filters,
+}: PaymentMethodPageProps) {
+    const [editing, setEditing] = useState<
+        PaymentMethodPageProps['methods']['data'][number] | null
+    >(null);
     const [dialogOpen, setDialogOpen] = useState(false);
-    const form = useForm<any>({ code: '', name_en: '', name_bn: '', type: 'cash', fee_percent: 0, customer_pays_fee: false, requires_trx_id: false, branch_ids: branches.map((b) => b.id), accounting_account_id: '' });
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [loading, setLoading] = useState(false);
+    const [draggedId, setDraggedId] = useState<number | null>(null);
 
-    function open(method?: Method) {
-        if (method) {
-            form.setData({ name_en: method.name_en, name_bn: method.name_bn, type: method.type, fee_percent: method.fee_percent, requires_trx_id: method.requires_trx_id, customer_pays_fee: false, branch_ids: method.branches.map((b) => b.id), accounting_account_id: '', is_active: method.is_active });
-            setEditing(method);
-            setDialogOpen(true);
-        } else {
-            form.reset();
-            setEditing(null);
-            setDialogOpen(true);
-        }
+    function open(method?: PaymentMethodPageProps['methods']['data'][number]) {
+        setEditing(method ?? null);
+        setDialogOpen(true);
     }
 
-    function submit() {
-        if (editing) router.post(`/payment-methods/${editing.id}`, { _method: 'put', ...form.data });
-        else router.post('/payment-methods', form.data);
+    function filter(event: FormEvent) {
+        event.preventDefault();
+        router.get(
+            '/payment-methods',
+            { branch: selectedBranchId, search },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onStart: () => setLoading(true),
+                onFinish: () => setLoading(false),
+            },
+        );
+    }
+
+    function reorder(targetId: number) {
+        if (draggedId === null || draggedId === targetId) return;
+        const ordered = [...methods.data];
+        const from = ordered.findIndex((method) => method.id === draggedId);
+        const to = ordered.findIndex((method) => method.id === targetId);
+        if (from < 0 || to < 0) return;
+        const [item] = ordered.splice(from, 1);
+        ordered.splice(to, 0, item);
+        router.post(
+            '/payment-methods/reorder',
+            {
+                ids: ordered.map((method) => method.id),
+                start_index: (methods.current_page - 1) * 25,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success(t('Payment methods reordered')),
+            },
+        );
+        setDraggedId(null);
     }
 
     return (
         <>
             <Head title={t('Payment methods')} />
-            <main className="space-y-6 p-4 md:p-8">
-                <div className="flex items-center justify-between gap-3">
-                    <PageHeader title={t('Payment methods')} description={t('Branch payment methods and linked accounts')} />
-                    <Button onClick={() => open()}>{t('Add payment method')}</Button>
+            <main className="space-y-5 p-4 md:p-8">
+                <PageHeader
+                    title={t('Payment methods')}
+                    description={t(
+                        'Branch payment methods and linked accounts',
+                    )}
+                    action={
+                        <Button onClick={() => open()}>
+                            <Plus />
+                            {t('Add payment method')}
+                        </Button>
+                    }
+                />
+                <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
+                    <Select
+                        value={String(selectedBranchId)}
+                        onValueChange={(value) =>
+                            router.get(
+                                '/payment-methods',
+                                { branch: value, search },
+                                { preserveState: true },
+                            )
+                        }
+                    >
+                        <SelectTrigger aria-label={t('Branch')}>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {branches.map((branch) => (
+                                <SelectItem
+                                    key={branch.id}
+                                    value={String(branch.id)}
+                                >
+                                    {branch.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <form onSubmit={filter} className="flex gap-2">
+                        <Input
+                            aria-label={t('Search')}
+                            placeholder={t('Search payment methods')}
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                        <Button type="submit" variant="outline">
+                            <Search />
+                            {t('Filter')}
+                        </Button>
+                    </form>
                 </div>
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {methods.map((method) => (
-                        <Card key={method.id} className="rounded-2xl">
-                            <CardHeader><CardTitle className="flex justify-between gap-3 text-base"><span>{method.name_en}</span><span className={method.is_active ? 'text-emerald-600' : 'text-muted-foreground'}>{method.is_active ? t('Active') : t('Inactive')}</span></CardTitle></CardHeader>
-                            <CardContent className="space-y-2 text-sm">
-                                <p>{method.type} · {method.requires_trx_id ? t('TrxID required') : t('No TrxID')}</p>
-                                <p>{t('Fee')}: {method.fee_percent}%</p>
-                                <Button variant="outline" onClick={() => open(method)}>{t('Edit')}</Button>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </section>
+                {loading && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {t('Loading payment methods...')}
+                    </p>
+                )}
+                {!methods.data.length ? (
+                    <EmptyState
+                        icon={Plus}
+                        title={t('No payment methods')}
+                        description={t('Add a payment method for this branch.')}
+                        action={
+                            <Button onClick={() => open()}>
+                                {t('Add payment method')}
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <>
+                        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            {methods.data.map((method) => {
+                                const branchMethod = method.branches.find(
+                                    (branch) => branch.id === selectedBranchId,
+                                );
+                                return (
+                                    <Card
+                                        key={method.id}
+                                        draggable
+                                        onDragStart={() =>
+                                            setDraggedId(method.id)
+                                        }
+                                        onDragOver={(event) =>
+                                            event.preventDefault()
+                                        }
+                                        onDrop={() => reorder(method.id)}
+                                        className="rounded-2xl"
+                                    >
+                                        <CardHeader>
+                                            <CardTitle className="flex items-start justify-between gap-3 text-base">
+                                                <span className="flex items-center gap-2">
+                                                    <GripVertical
+                                                        className="size-4 cursor-grab text-muted-foreground"
+                                                        aria-label={t(
+                                                            'Drag to reorder',
+                                                        )}
+                                                    />
+                                                    {method.name_en}
+                                                </span>
+                                                <span
+                                                    className={
+                                                        branchMethod?.pivot
+                                                            .is_active
+                                                            ? 'text-emerald-600'
+                                                            : 'text-muted-foreground'
+                                                    }
+                                                >
+                                                    {branchMethod?.pivot
+                                                        .is_active
+                                                        ? t('Active')
+                                                        : t('Inactive')}
+                                                </span>
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="space-y-2 text-sm">
+                                            <p>
+                                                {method.type} ·{' '}
+                                                {method.requires_trx_id
+                                                    ? t('TrxID required')
+                                                    : t('No TrxID')}
+                                            </p>
+                                            <p>
+                                                {t('Fee')}: {method.fee_percent}
+                                                %
+                                            </p>
+                                            <p>
+                                                {method.accounting_account_id
+                                                    ? t(
+                                                          'Linked account configured',
+                                                      )
+                                                    : t('No linked account')}
+                                            </p>
+                                            {method.is_system && (
+                                                <p className="text-muted-foreground">
+                                                    {t('System method')}
+                                                </p>
+                                            )}
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => open(method)}
+                                            >
+                                                {t('Edit')}
+                                            </Button>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </section>
+                        <Pagination
+                            links={methods.links}
+                            currentPage={methods.current_page}
+                            lastPage={methods.last_page}
+                        />
+                    </>
+                )}
+                <PaymentMethodModal
+                    key={`${editing?.id ?? 'new'}-${dialogOpen}`}
+                    method={editing}
+                    branches={branches}
+                    accounts={accounts}
+                    branchId={selectedBranchId}
+                    open={dialogOpen}
+                    onClose={() => setDialogOpen(false)}
+                />
             </main>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-lg rounded-2xl">
-                    <DialogTitle>{editing ? t('Edit payment method') : t('Add payment method')}</DialogTitle>
-                    <div className="grid gap-3">
-                        {!editing && <Input placeholder={t('Code')} value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} />}
-                        <Input placeholder={t('Name (English)')} value={form.data.name_en} onChange={(e) => form.setData('name_en', e.target.value)} />
-                        <Input placeholder={t('Name (Bangla)')} value={form.data.name_bn} onChange={(e) => form.setData('name_bn', e.target.value)} />
-                        <NativeSelect value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
-                            {['cash','card','mobile_wallet','bank','credit'].map((type) => <option key={type} value={type}>{type}</option>)}
-                        </NativeSelect>
-                        <NativeSelect value={String(form.data.accounting_account_id)} onChange={(e) => form.setData('accounting_account_id', e.target.value ? Number(e.target.value) : '')}>
-                            <option value="">—</option>
-                            {accounts.map((account) => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
-                        </NativeSelect>
-                        <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.data.requires_trx_id} onChange={(e) => form.setData('requires_trx_id', e.target.checked)} /> {t('Requires transaction ID')}</label>
-                        <Button onClick={submit}>{editing ? t('Save changes') : t('Add')}</Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
         </>
     );
 }

@@ -38,7 +38,13 @@ export function AppSidebar() {
             label: t('Overview'),
             items: [
                 ...(can.viewReports
-                    ? [{ title: t('Dashboard'), href: dashboard(), icon: LayoutGrid }]
+                    ? [
+                          {
+                              title: t('Dashboard'),
+                              href: dashboard(),
+                              icon: LayoutGrid,
+                          },
+                      ]
                     : []),
                 { title: t('POS'), href: '/pos', icon: CookingPot },
             ],
@@ -47,17 +53,39 @@ export function AppSidebar() {
             label: t('Sales'),
             items: can.viewReports
                 ? [
-                      { title: t('Sales history'), href: '/sales', icon: ReceiptText },
-                      { title: t('Today’s sales'), href: '/sales?date=today', icon: ReceiptText },
+                      {
+                          title: t('Sales history'),
+                          href: '/sales',
+                          icon: ReceiptText,
+                      },
+                      {
+                          title: t('Today’s sales'),
+                          href: '/sales?date=today',
+                          icon: ReceiptText,
+                      },
                   ]
-                : [{ title: t('Today’s sales'), href: '/sales?date=today', icon: ReceiptText }],
+                : [
+                      {
+                          title: t('Today’s sales'),
+                          href: '/sales?date=today',
+                          icon: ReceiptText,
+                      },
+                  ],
         },
         {
             label: t('Products'),
             items: can.manageCatalog
                 ? [
-                      { title: t('Products'), href: '/products', icon: CakeSlice },
-                      { title: t('Categories'), href: '/categories', icon: Tags },
+                      {
+                          title: t('Products'),
+                          href: '/products',
+                          icon: CakeSlice,
+                      },
+                      {
+                          title: t('Categories'),
+                          href: '/categories',
+                          icon: Tags,
+                      },
                   ]
                 : [],
         },
@@ -65,11 +93,31 @@ export function AppSidebar() {
             label: t('Production & Stock'),
             items: can.manageCatalog
                 ? [
-                      { title: t('Daily stock'), href: '/daily-stock', icon: Boxes },
-                      { title: t('Production batches'), href: '/production-batches', icon: CookingPot },
-                      { title: t('Expiry tracker'), href: '/expiry', icon: PackageSearch },
-                      { title: t('Stock ledger'), href: '/stock-ledger', icon: ReceiptText },
-                      { title: t('Wastage'), href: '/wastage', icon: PackageSearch },
+                      {
+                          title: t('Daily stock'),
+                          href: '/daily-stock',
+                          icon: Boxes,
+                      },
+                      {
+                          title: t('Production batches'),
+                          href: '/production-batches',
+                          icon: CookingPot,
+                      },
+                      {
+                          title: t('Expiry tracker'),
+                          href: '/expiry',
+                          icon: PackageSearch,
+                      },
+                      {
+                          title: t('Stock ledger'),
+                          href: '/stock-ledger',
+                          icon: ReceiptText,
+                      },
+                      {
+                          title: t('Wastage'),
+                          href: '/wastage',
+                          icon: PackageSearch,
+                      },
                   ]
                 : [],
         },
@@ -77,10 +125,26 @@ export function AppSidebar() {
             label: t('Food Delivery'),
             items: can.manageCatalog
                 ? [
-                      { title: t('Deliveries'), href: '/deliveries', icon: Truck },
-                      { title: t('Riders'), href: '/riders', icon: HeartHandshake },
-                      { title: t('Zones & time slots'), href: '/delivery-zones', icon: PackageSearch },
-                      { title: t('Delivery partners'), href: '/deliveries', icon: Truck },
+                      {
+                          title: t('Deliveries'),
+                          href: '/deliveries',
+                          icon: Truck,
+                      },
+                      {
+                          title: t('Riders'),
+                          href: '/riders',
+                          icon: HeartHandshake,
+                      },
+                      {
+                          title: t('Zones & time slots'),
+                          href: '/delivery-zones',
+                          icon: PackageSearch,
+                      },
+                      {
+                          title: t('Delivery partners'),
+                          href: '/deliveries',
+                          icon: Truck,
+                      },
                   ]
                 : [],
         },
@@ -88,14 +152,46 @@ export function AppSidebar() {
             label: t('Accounts'),
             items: can.viewReports
                 ? [
-                      { title: t('Overview'), href: '/accounts', icon: LayoutGrid },
-                      { title: t('Accounts'), href: '/accounts/list', icon: WalletCards },
-                      { title: t('Expenses'), href: '/accounts/expenses', icon: ReceiptText },
-                      { title: t('Income'), href: '/accounts/income', icon: Banknote },
-                      { title: t('Transfers'), href: '/accounts/transfers', icon: CreditCard },
-                      { title: t('Day book'), href: '/accounts/day-book', icon: ReceiptText },
-                      { title: t('Cash & bank book'), href: '/accounts/books', icon: WalletCards },
-                      { title: t('Reports'), href: '/accounts/reports', icon: LayoutGrid },
+                      {
+                          title: t('Overview'),
+                          href: '/accounts',
+                          icon: LayoutGrid,
+                      },
+                      {
+                          title: t('Accounts'),
+                          href: '/accounts/list',
+                          icon: WalletCards,
+                      },
+                      {
+                          title: t('Expenses'),
+                          href: '/accounts/expenses',
+                          icon: ReceiptText,
+                      },
+                      {
+                          title: t('Income'),
+                          href: '/accounts/income',
+                          icon: Banknote,
+                      },
+                      {
+                          title: t('Transfers'),
+                          href: '/accounts/transfers',
+                          icon: CreditCard,
+                      },
+                      {
+                          title: t('Day book'),
+                          href: '/accounts/day-book',
+                          icon: ReceiptText,
+                      },
+                      {
+                          title: t('Cash & bank book'),
+                          href: '/accounts/books',
+                          icon: WalletCards,
+                      },
+                      {
+                          title: t('Reports'),
+                          href: '/accounts/reports',
+                          icon: LayoutGrid,
+                      },
                   ]
                 : [],
         },
@@ -104,12 +200,26 @@ export function AppSidebar() {
             items: [
                 ...(can.viewReports
                     ? [
-                          { title: t('Payment methods'), href: '/payment-methods', icon: CreditCard },
-                          { title: t('Cash register'), href: '/cash-shifts', icon: Banknote },
+                          {
+                              title: t('Payment methods'),
+                              href: '/payment-methods',
+                              icon: CreditCard,
+                          },
+                          {
+                              title: t('Cash register'),
+                              href: '/cash-shifts',
+                              icon: Banknote,
+                          },
                       ]
                     : []),
                 ...(can.viewReports
-                    ? [{ title: t('SMS'), href: '/settings?tab=sms', icon: MessageSquareText }]
+                    ? [
+                          {
+                              title: t('SMS'),
+                              href: '/settings?tab=sms',
+                              icon: MessageSquareText,
+                          },
+                      ]
                     : []),
                 { title: t('Settings'), href: '/settings', icon: Settings },
             ],

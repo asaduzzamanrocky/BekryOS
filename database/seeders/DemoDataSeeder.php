@@ -8,7 +8,6 @@ use App\Actions\Cash\RecordCashMovement;
 use App\Actions\Sales\CheckoutSale;
 use App\Enums\CashMovementType;
 use App\Enums\DeliveryDriver;
-use App\Enums\PaymentMethod;
 use App\Models\Branch;
 use App\Models\CashRegister;
 use App\Models\CashShift;
@@ -135,14 +134,20 @@ class DemoDataSeeder extends Seeder
                 'opening_hours' => '8:00 AM – 10:00 PM',
                 'receipt_footer' => $first ? 'ধন্যবাদ, আবার আসবেন!' : 'Thank you, see you again!',
                 'receipt_language' => $first ? 'both' : 'en',
-                'payment_methods' => [
-                    'cash' => ['enabled' => true],
-                    'card' => ['enabled' => true],
-                    'bkash' => ['enabled' => true, 'number' => '01700000001', 'account_type' => 'merchant'],
-                    'nagad' => ['enabled' => true, 'number' => '01700000001', 'account_type' => 'merchant'],
-                    'rocket' => ['enabled' => false],
-                ],
             ])->save();
+        }
+        foreach ([
+            'cash' => [true, null],
+            'card' => [true, null],
+            'bkash' => [true, '01700000001'],
+            'nagad' => [true, '01700000001'],
+            'rocket' => [false, null],
+        ] as $code => [$isActive, $walletNumber]) {
+            $methodId = DB::table('payment_methods')->where('tenant_id', $branch->tenant_id)->where('code', $code)->value('id');
+            DB::table('branch_payment_methods')->updateOrInsert(
+                ['branch_id' => $branch->id, 'payment_method_id' => $methodId],
+                ['is_active' => $isActive, 'wallet_number_override' => $walletNumber, 'updated_at' => now(), 'created_at' => now()],
+            );
         }
 
         $zones = $first
@@ -241,10 +246,10 @@ class DemoDataSeeder extends Seeder
 
         $roll = mt_rand(1, 100);
         $method = match (true) {
-            $roll <= 62 => PaymentMethod::Cash,
-            $roll <= 82 => PaymentMethod::Bkash,
-            $roll <= 92 => PaymentMethod::Nagad,
-            default => PaymentMethod::Card,
+            $roll <= 62 => 'cash',
+            $roll <= 82 => 'bkash',
+            $roll <= 92 => 'nagad',
+            default => 'card',
         };
         $discount = $subtotal >= 50000 && mt_rand(1, 5) === 1 ? (int) round($subtotal * 0.05 / 1000) * 1000 : 0;
 
@@ -257,7 +262,8 @@ class DemoDataSeeder extends Seeder
             (int) ceil($subtotal * 1.3 / 50000) * 50000,
             $this->context,
             $method,
-            in_array($method, [PaymentMethod::Bkash, PaymentMethod::Nagad], true) ? strtoupper(Str::random(10)) : null,
+            in_array($method, ['bkash', 'nagad'], true) ? strtoupper(Str::random(10)) : null,
+            in_array($method, ['bkash', 'nagad'], true) ? '8801700000001' : null,
             mt_rand(1, 6) === 1 ? self::CUSTOMERS[mt_rand(0, count(self::CUSTOMERS) - 1)] : null,
         );
     }

@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Enums\PaymentMethod;
 use App\Models\Branch;
 use App\Models\CashMovement;
 use App\Models\CashShift;
 use App\Models\Payment;
+use App\Models\PaymentMethod as ConfiguredPaymentMethod;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Support\Display;
@@ -63,7 +63,7 @@ class PrintDocuments
                 new SaleItem(['product_name' => 'চকলেট কেক স্লাইস', 'sku' => 'CKE-004', 'quantity' => 1, 'unit_price' => '260.00', 'line_total' => '260.00']),
             ]),
             'payments' => new Collection([
-                new Payment(['method' => PaymentMethod::Cash->value, 'amount' => '400.00', 'tendered_amount' => '500.00', 'change_amount' => '100.00']),
+                new Payment(['method' => 'cash', 'amount' => '400.00', 'tendered_amount' => '500.00', 'change_amount' => '100.00']),
             ]),
         ]);
 
@@ -186,22 +186,32 @@ class PrintDocuments
             $totals[] = ['label' => $label('VAT (:rate%)', $vatRate), 'value' => $money($sale->vat_amount)];
         }
 
-        $totals[] = ['label' => $label('Total'), 'value' => $money($sale->total), 'strong' => true];
+        $paymentFeePaisa = $sale->payments->sum(fn (Payment $row): int => Money::toPaisa((string) $row->fee_amount));
+        if ($paymentFeePaisa > 0) {
+            $totals[] = ['label' => $label('Payment fee'), 'value' => $money(Money::fromPaisa($paymentFeePaisa))];
+        }
+        $totalDue = Money::fromPaisa(Money::toPaisa($sale->total) + $paymentFeePaisa);
+        $totals[] = ['label' => $label('Total'), 'value' => $money($totalDue), 'strong' => true];
 
         if ($vatPaisa > 0 && $sale->prices_include_vat) {
             $totals[] = ['label' => $label('Includes VAT (:rate%)', $vatRate), 'value' => $money($sale->vat_amount), 'muted' => true, 'key' => 'vat'];
         }
 
         if ($payment !== null) {
-            $method = PaymentMethod::tryFrom($payment->method);
-            $methodLabel = $method?->text() ?? ucwords(str_replace('_', ' ', $payment->method));
+            $method = ConfiguredPaymentMethod::query()
+                ->where('tenant_id', $sale->tenant->id)
+                ->where('code', $payment->method)
+                ->first();
+            $methodLabel = $method
+                ? ($locale === 'bn' ? $method->name_bn : $method->name_en)
+                : ucwords(str_replace('_', ' ', $payment->method));
             $totals[] = ['label' => $label($methodLabel), 'value' => $money($payment->tendered_amount)];
 
             if ($payment->reference !== null) {
                 $totals[] = ['label' => $label('TrxID'), 'value' => $payment->reference];
             }
 
-            if ($payment->method === PaymentMethod::Cash->value) {
+            if ($payment->method === 'cash') {
                 $totals[] = ['label' => $label('Change'), 'value' => $money($payment->change_amount)];
             }
         }

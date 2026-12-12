@@ -29,7 +29,8 @@ class AccountResolver
             ->where('code', $code)
             ->with('accountingAccount')
             ->first();
-        if ($method?->accountingAccount) {
+        if ($method?->accountingAccount
+            && ($method->accountingAccount->branch_id === null || $method->accountingAccount->branch_id === $branchId)) {
             return $method->accountingAccount;
         }
 
@@ -41,6 +42,7 @@ class AccountResolver
             'rocket' => 'mobile_wallet',
             default => 'bank',
         };
+
         return $this->find($tenantId, $branchId, $subtype);
     }
 

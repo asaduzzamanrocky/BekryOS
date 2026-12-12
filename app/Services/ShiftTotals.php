@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Enums\CashMovementType;
-use App\Enums\PaymentMethod;
 use App\Models\CashShift;
 use App\Models\Payment;
+use App\Models\PaymentMethod as ConfiguredPaymentMethod;
 
 /** Adds up a shift from its own records. Everything is in paisa. */
 class ShiftTotals
@@ -54,16 +54,21 @@ class ShiftTotals
             ->selectRaw('payments.method AS method, SUM(ROUND(payments.amount * 100)) AS paisa')
             ->groupBy('payments.method')
             ->pluck('paisa', 'method');
+        $configuredMethods = ConfiguredPaymentMethod::query()
+            ->where('tenant_id', $shift->tenant_id)
+            ->get()
+            ->keyBy('code');
         $byMethod = [];
 
-        foreach (PaymentMethod::cases() as $method) {
-            if ($methods->has($method->value)) {
-                $byMethod[] = [
-                    'method' => $method->value,
-                    'label' => $method->label(),
-                    'paisa' => (int) $methods->get($method->value),
-                ];
-            }
+        foreach ($methods as $code => $paisa) {
+            $method = $configuredMethods->get($code);
+            $byMethod[] = [
+                'method' => $code,
+                'label' => $method
+                    ? (app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en)
+                    : ucwords(str_replace('_', ' ', $code)),
+                'paisa' => (int) $paisa,
+            ];
         }
 
         return [

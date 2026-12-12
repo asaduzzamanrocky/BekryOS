@@ -11,7 +11,13 @@ import { t } from '@/lib/i18n';
 import { playClick } from '@/lib/sound';
 import type { NavItem } from '@/types';
 
-export function NavMain({ items, grouped = true }: { items: NavItem[]; grouped?: boolean }) {
+export function NavMain({
+    items,
+    grouped = true,
+}: {
+    items: NavItem[];
+    grouped?: boolean;
+}) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     const menu = (

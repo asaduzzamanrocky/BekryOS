@@ -31,36 +31,78 @@ export default function AccountsIndex({
         <>
             <Head title={t('Accounts')} />
             <main className="space-y-6 p-4 md:p-8">
-                <PageHeader title={t('Accounts overview')} description={t('Account balances and recent journals')} />
+                <PageHeader
+                    title={t('Accounts overview')}
+                    description={t('Account balances and recent journals')}
+                />
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {accounts.map((account) => (
                         <Card key={account.id} className="rounded-2xl">
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-sm">{account.code} · {account.name}</CardTitle>
+                                <CardTitle className="text-sm">
+                                    {account.code} · {account.name}
+                                </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 <p className="text-2xl font-semibold">
-                                    <MoneyText amountPaisa={Math.round(account.balance * 100)} />
+                                    <MoneyText
+                                        amountPaisa={Math.round(
+                                            account.balance * 100,
+                                        )}
+                                    />
                                 </p>
-                                <p className="text-xs text-muted-foreground">{account.type}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {account.type}
+                                </p>
                             </CardContent>
                         </Card>
                     ))}
                 </section>
                 <Card className="rounded-2xl">
-                    <CardHeader><CardTitle>{t('Recent journal entries')}</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>{t('Recent journal entries')}</CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-3">
                         {entries.map((entry) => (
-                            <article key={entry.id} className="rounded-xl border p-4">
+                            <article
+                                key={entry.id}
+                                className="rounded-xl border p-4"
+                            >
                                 <div className="flex justify-between gap-3">
-                                    <div><p className="font-medium">{entry.entry_no}</p><p className="text-sm text-muted-foreground">{entry.description}</p></div>
-                                    <time className="text-xs text-muted-foreground">{entry.posted_at}</time>
+                                    <div>
+                                        <p className="font-medium">
+                                            {entry.entry_no}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {entry.description}
+                                        </p>
+                                    </div>
+                                    <time className="text-xs text-muted-foreground">
+                                        {entry.posted_at}
+                                    </time>
                                 </div>
                                 {entry.lines.map((line, index) => (
-                                    <div key={index} className="mt-2 grid grid-cols-[1fr_100px_100px] text-sm">
+                                    <div
+                                        key={index}
+                                        className="mt-2 grid grid-cols-[1fr_100px_100px] text-sm"
+                                    >
                                         <span>{line.account}</span>
-                                        <span>Dr <MoneyText amountPaisa={Math.round(line.debit * 100)} /></span>
-                                        <span>Cr <MoneyText amountPaisa={Math.round(line.credit * 100)} /></span>
+                                        <span>
+                                            Dr{' '}
+                                            <MoneyText
+                                                amountPaisa={Math.round(
+                                                    line.debit * 100,
+                                                )}
+                                            />
+                                        </span>
+                                        <span>
+                                            Cr{' '}
+                                            <MoneyText
+                                                amountPaisa={Math.round(
+                                                    line.credit * 100,
+                                                )}
+                                            />
+                                        </span>
                                     </div>
                                 ))}
                             </article>

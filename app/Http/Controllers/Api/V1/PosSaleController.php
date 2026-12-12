@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
+use App\Models\PaymentMethod as ConfiguredPaymentMethod;
 use App\Models\Sale;
 use App\Rules\Phone;
 use App\Services\SmsSender;
@@ -42,7 +42,7 @@ class PosSaleController extends Controller
                     'sold_at' => $display->dateTime($sale->sold_at, $timezone),
                     'items_count' => $sale->items_count,
                     'total_paisa' => Money::toPaisa($sale->total),
-                    'method' => PaymentMethod::tryFrom((string) $sale->payments->first()?->method)?->label(),
+                    'method' => $this->paymentLabel($sale->tenant_id, (string) $sale->payments->first()?->method),
                 ]),
         ]);
     }
@@ -72,5 +72,17 @@ class PosSaleController extends Controller
             ->where('branch_id', $branch->getKey())
             ->unless($request->user()->can('update', $branch), fn (Builder $query) => $query
                 ->whereHas('shift', fn (Builder $shift) => $shift->where('opened_by', $request->user()->getKey())));
+    }
+
+    private function paymentLabel(int $tenantId, string $code): string
+    {
+        $method = ConfiguredPaymentMethod::query()
+            ->where('tenant_id', $tenantId)
+            ->where('code', $code)
+            ->first();
+
+        return $method
+            ? (app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en)
+            : ucwords(str_replace('_', ' ', $code));
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Settings;
 
-use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\BranchSetting;
@@ -64,60 +63,13 @@ class BranchController extends Controller
             'paper_width_mm' => ['sometimes', 'nullable', 'numeric', 'min:58', 'max:300'],
             'paper_height_mm' => ['sometimes', 'nullable', 'numeric', 'min:100', 'max:500'],
             'paper_margin_mm' => ['sometimes', 'numeric', 'min:0', 'max:20'],
-            'font_size' => ['sometimes', Rule::in(['s','m','l'])],
-            'logo_size' => ['sometimes', Rule::in(['s','m','l'])],
+            'font_size' => ['sometimes', Rule::in(['s', 'm', 'l'])],
+            'logo_size' => ['sometimes', Rule::in(['s', 'm', 'l'])],
             'copies' => ['sometimes', 'integer', 'min:1', 'max:10'],
             'auto_print' => ['sometimes', 'boolean'],
             'characters_per_line' => ['sometimes', 'integer', 'min:20', 'max:100'],
         ]);
         $branch->settings->fill([...$data, 'receipt_footer' => $data['receipt_footer'] ?? null])->save();
-
-        return $this->done(__('Settings saved'));
-    }
-
-    public function updatePayments(Request $request, Branch $branch): RedirectResponse
-    {
-        $rules = ['methods' => ['required', 'array']];
-        $names = [];
-
-        foreach (PaymentMethod::cases() as $method) {
-            $key = "methods.{$method->value}";
-            $rules[$key] = ['required', 'array'];
-            $rules["{$key}.enabled"] = ['required', 'boolean'];
-
-            if ($method->isMobileWallet()) {
-                $rules["{$key}.number"] = [
-                    'nullable', "required_if_accepted:{$key}.enabled", 'string', 'regex:/^01[3-9]\d{8}$/',
-                ];
-                $rules["{$key}.account_type"] = ['required', Rule::in(['merchant', 'personal'])];
-                $names["{$key}.number"] = __(':method number', ['method' => $method->label()]);
-            }
-        }
-
-        $data = $request->validate($rules, [
-            'methods.*.number.regex' => __('Enter an 11-digit mobile number, for example 01712345678.'),
-            'methods.*.number.required_if_accepted' => __('Enter the number customers pay to.'),
-        ], $names);
-        $methods = [];
-
-        foreach (PaymentMethod::cases() as $method) {
-            $row = $data['methods'][$method->value];
-            $methods[$method->value] = [
-                'enabled' => (bool) $row['enabled'],
-                ...($method->isMobileWallet() ? [
-                    'number' => $row['number'] ?? null,
-                    'account_type' => $row['account_type'],
-                ] : []),
-            ];
-        }
-
-        if (! in_array(true, array_column($methods, 'enabled'), true)) {
-            throw ValidationException::withMessages([
-                'methods' => __('Keep at least one payment method on.'),
-            ]);
-        }
-
-        $branch->settings->fill(['payment_methods' => $methods])->save();
 
         return $this->done(__('Settings saved'));
     }

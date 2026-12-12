@@ -58,7 +58,7 @@ it('records old and new settings, and only what changed', function () {
     expect(AuditLog::count())->toBe($count);
 });
 
-it('records zones being added and removed, and single payment switches', function () {
+it('records zones being added and removed and rejects legacy payment settings updates', function () {
     $branch = demoBranch('BR01');
     $this->actingAs(demoUser('manager1'))->post("/settings/branches/{$branch->id}/delivery-zones", ['name' => 'Sadar', 'charge' => '60']);
     expect(lastAudit())->action->toBe(AuditAction::SettingsAdded)
@@ -67,13 +67,7 @@ it('records zones being added and removed, and single payment switches', functio
     $this->delete("/settings/branches/{$branch->id}/delivery-zones/".DB::table('delivery_zones')->value('id'));
     expect(lastAudit()->action)->toBe(AuditAction::SettingsRemoved);
 
-    $methods = fn (bool $card): array => ['methods' => [
-        'cash' => ['enabled' => true], 'card' => ['enabled' => $card],
-        ...array_fill_keys(['bkash', 'nagad', 'rocket'], ['enabled' => false, 'number' => null, 'account_type' => 'merchant']),
-    ]];
-    $this->put("/settings/branches/{$branch->id}/payments", $methods(false))->assertSessionHasNoErrors();
-    $this->put("/settings/branches/{$branch->id}/payments", $methods(true))->assertSessionHasNoErrors();
-    expect(lastAudit()->changes)->toBe(['payment_methods.card.enabled' => ['old' => false, 'new' => true]]);
+    $this->put("/settings/branches/{$branch->id}/payments", ['methods' => []])->assertNotFound();
 });
 
 it('never stores secrets', function () {

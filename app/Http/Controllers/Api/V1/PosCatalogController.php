@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\SmsTemplate;
 use App\Http\Controllers\Controller;
-use App\Models\Product;
 use App\Models\PaymentMethod;
+use App\Models\Product;
 use App\Services\TenantContext;
 use App\Support\Money;
 use App\Support\Vat;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
 
 class PosCatalogController extends Controller
 {
@@ -45,17 +46,17 @@ class PosCatalogController extends Controller
                 ->with(['branches' => fn ($query) => $query->where('branches.id', $branch->id)])
                 ->orderBy('sort_order')
                 ->get()
-                ->filter(fn (PaymentMethod $method): bool =>
-                    $method->branches->contains('id', $branch->id)
+                ->filter(fn (PaymentMethod $method): bool => $method->branches->contains('id', $branch->id)
                     && (bool) $method->branches->first()?->pivot?->is_active)
                 ->map(fn (PaymentMethod $method): array => [
                     'value' => $method->code,
                     'label' => app()->getLocale() === 'bn' ? $method->name_bn : $method->name_en,
+                    'type' => $method->type,
                     'is_wallet' => $method->type === 'mobile_wallet',
                     'requires_trx_id' => $method->requires_trx_id,
                     'fee_percent' => (float) $method->fee_percent,
                     'customer_pays_fee' => $method->customer_pays_fee,
-                    'qr_path' => $method->qr_path,
+                    'qr_url' => $method->qr_path ? Storage::disk('public')->url($method->qr_path) : null,
                     'number' => $method->branches->first()?->pivot?->wallet_number_override
                         ?? $method->wallet_number,
                     'account_type' => $method->account_kind,

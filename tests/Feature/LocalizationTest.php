@@ -3,7 +3,6 @@
 use App\Enums\AuditAction;
 use App\Enums\CashMovementType;
 use App\Enums\DeliveryDriver;
-use App\Enums\PaymentMethod;
 use App\Enums\SmsDriver;
 use App\Enums\SmsTemplate;
 use App\Models\Product;
@@ -15,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
@@ -155,9 +155,15 @@ it('has a Bangla translation for every text in the code', function () {
         }
     }
 
-    foreach ([...PaymentMethod::cases(), ...CashMovementType::cases(), ...DeliveryDriver::cases(), ...SmsDriver::cases(), ...SmsTemplate::cases(), ...AuditAction::cases()] as $case) {
+    foreach ([...CashMovementType::cases(), ...DeliveryDriver::cases(), ...SmsDriver::cases(), ...SmsTemplate::cases(), ...AuditAction::cases()] as $case) {
         if (! isset($translations[$case->text()])) {
             $missing[] = $case->text();
+        }
+
+        foreach (DB::table('payment_methods')->where('tenant_id', demoTenant()->id)->get(['name_en', 'name_bn']) as $method) {
+            if (! isset($translations[$method->name_en]) || blank($method->name_bn)) {
+                $missing[] = $method->name_en;
+            }
         }
     }
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\AuditAction;
 use App\Enums\DeliveryDriver;
-use App\Enums\PaymentMethod;
 use App\Enums\SmsDriver;
 use App\Enums\SmsTemplate;
 use App\Enums\StaffRole;
@@ -142,25 +141,6 @@ class SettingsController extends Controller
     private function tax(Tenant $tenant): array
     {
         return $tenant->settings->only(['vat_rate', 'prices_include_vat']);
-    }
-
-    /** @return array<string, mixed> */
-    private function payments(User $user, Tenant $tenant): array
-    {
-        return [
-            'methods' => array_map(fn (PaymentMethod $method): array => [
-                'value' => $method->value,
-                'label' => $method->label(),
-                'is_wallet' => $method->isMobileWallet(),
-            ], PaymentMethod::cases()),
-            'branches' => $user->accessibleBranches($tenant)
-                ->load('settings')
-                ->map(fn (Branch $branch): array => [
-                    ...$branch->only(['id', 'name']),
-                    'payment_methods' => $branch->settings->paymentMethodOptions(),
-                ])
-                ->values(),
-        ];
     }
 
     /** @return array<string, mixed> */

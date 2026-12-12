@@ -16,7 +16,12 @@ export type PosCategory = {
 export type PosPaymentMethod = {
     value: string;
     label: string;
+    type: 'cash' | 'card' | 'mobile_wallet' | 'bank' | 'credit';
     is_wallet: boolean;
+    requires_trx_id: boolean;
+    fee_percent: number;
+    customer_pays_fee: boolean;
+    qr_url: string | null;
     number: string | null;
     account_type: string;
 };
