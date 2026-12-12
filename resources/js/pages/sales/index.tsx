@@ -12,13 +12,15 @@ type SaleRow = {
     uuid: string;
     invoice_no: string;
     sold_at: string;
+    branch: string;
     items_count: number;
     total_paisa: number;
     status: 'completed';
 };
 
 type Props = {
-    branchName: string;
+    /** Null while viewing all branches. */
+    branchName: string | null;
     currencyCode: string;
     sales: {
         data: SaleRow[];
@@ -35,15 +37,17 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
             <main className="space-y-6 p-4 md:p-8">
                 <PageHeader
                     title="Sales"
-                    description={`Completed sales for ${branchName}.`}
+                    description={`Completed sales for ${branchName ?? 'all branches'}.`}
                     action={
-                        <Button asChild className="min-h-12">
-                            <a href="/pos">Open POS</a>
-                        </Button>
+                        branchName && (
+                            <Button asChild className="min-h-12">
+                                <a href="/pos">Open POS</a>
+                            </Button>
+                        )
                     }
                 />
 
-                <Card className="rounded-2xl border-border/70 shadow-sm">
+                <Card className="overflow-hidden rounded-2xl border-border/70 py-0 shadow-sm">
                     <CardContent className="p-0">
                         {sales.data.length === 0 ? (
                             <div className="p-5">
@@ -52,9 +56,14 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                     description="Completed checkout receipts will appear here."
                                     icon={ReceiptText}
                                     action={
-                                        <Button asChild className="min-h-12">
-                                            <a href="/pos">Start a sale</a>
-                                        </Button>
+                                        branchName && (
+                                            <Button
+                                                asChild
+                                                className="min-h-12"
+                                            >
+                                                <a href="/pos">Start a sale</a>
+                                            </Button>
+                                        )
                                     }
                                 />
                             </div>
@@ -69,6 +78,11 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                             <th className="px-5 py-3 font-medium">
                                                 Date
                                             </th>
+                                            {!branchName && (
+                                                <th className="px-5 py-3 font-medium">
+                                                    Shop
+                                                </th>
+                                            )}
                                             <th className="px-5 py-3 font-medium">
                                                 Items
                                             </th>
@@ -95,6 +109,11 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                                 <td className="px-5 py-4 text-muted-foreground">
                                                     {sale.sold_at}
                                                 </td>
+                                                {!branchName && (
+                                                    <td className="px-5 py-4">
+                                                        {sale.branch}
+                                                    </td>
+                                                )}
                                                 <td className="px-5 py-4">
                                                     {sale.items_count}
                                                 </td>
@@ -145,3 +164,7 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
         </>
     );
 }
+
+SalesIndex.layout = {
+    breadcrumbs: [{ title: 'Sales', href: '/sales' }],
+};

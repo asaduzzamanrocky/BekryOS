@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Auth\EnterWorkspace;
+use App\Services\LoginWorkspaces;
 use App\Services\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -54,13 +56,20 @@ class SetTenantContext
 
         $context->set($tenant);
 
-        $branches = $user->branches()
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->where('branches.tenant_id', $tenant->getKey())
-            ->orderBy('branches.id')
-            ->get();
+        $branches = $user->accessibleBranches($tenant);
 
         abort_if($branches->isEmpty(), Response::HTTP_FORBIDDEN);
+
+        if ($request->hasSession()) {
+            $this->restoreWorkspace($request);
+
+            if ($request->session()->get('all_branches') === true && $user->isAdminOf($tenant)) {
+                $context->setAllBranches($tenant, $branches);
+                app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->getKey());
+
+                return $next($request);
+            }
+        }
 
         $activeBranchId = $request->hasSession()
             ? $request->session()->get('active_branch_id')
@@ -75,5 +84,28 @@ class SetTenantContext
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->getKey());
 
         return $next($request);
+    }
+
+    /**
+     * "Remember me" starts a new session without going through the login page.
+     * Reapply the last chosen workspace so that nobody silently lands in another
+     * shop. The access checks in handle() still apply to the restored value.
+     */
+    private function restoreWorkspace(Request $request): void
+    {
+        $session = $request->session();
+
+        if ($session->has('active_branch_id') || $session->has('all_branches')) {
+            return;
+        }
+
+        $workspace = $request->cookie(EnterWorkspace::COOKIE);
+
+        if (is_string($workspace)) {
+            $session->put([
+                'active_branch_id' => LoginWorkspaces::branchId($workspace),
+                'all_branches' => $workspace === LoginWorkspaces::ADMIN,
+            ]);
+        }
     }
 }

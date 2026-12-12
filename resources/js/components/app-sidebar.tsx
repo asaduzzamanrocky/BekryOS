@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { CakeSlice, LayoutGrid, ReceiptText, Store, Tags } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { BranchSwitcher } from '@/components/branch-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -54,9 +53,6 @@ export function AppSidebar() {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
-                <div className="px-2 pt-2 group-data-[collapsible=icon]:hidden">
-                    <BranchSwitcher />
-                </div>
             </SidebarHeader>
 
             <SidebarContent>

@@ -15,6 +15,9 @@ declare module '@inertiajs/core' {
             tenant: TenantSummary | null;
             activeBranch: BranchOption | null;
             branches: BranchOption[];
+            allBranches: boolean;
+            canSwitchBranch: boolean;
+            bakeryName: string | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

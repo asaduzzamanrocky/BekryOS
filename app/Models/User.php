@@ -3,19 +3,20 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Laravel\Sanctum\HasApiTokens;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -52,6 +53,37 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Branch::class, 'user_branch_access')
             ->withPivot('tenant_id')
             ->withTimestamps();
+    }
+
+    public function roleIn(Tenant $tenant): ?string
+    {
+        return $this->tenants()->whereKey($tenant->getKey())->value('tenant_users.role');
+    }
+
+    public function isAdminOf(Tenant $tenant): bool
+    {
+        return in_array($this->roleIn($tenant), ['owner', 'admin'], true);
+    }
+
+    /**
+     * Owners and admins reach every branch of their bakery; everyone else only
+     * the branches granted to them.
+     *
+     * @return Collection<int, Branch>
+     */
+    public function accessibleBranches(Tenant $tenant): Collection
+    {
+        $query = $this->isAdminOf($tenant)
+            ? Branch::query()
+            : Branch::query()->whereHas('users', fn ($users) => $users
+                ->whereKey($this->getKey())
+                ->where('user_branch_access.tenant_id', $tenant->getKey()));
+
+        return $query
+            ->withoutGlobalScope('tenant')
+            ->where('branches.tenant_id', $tenant->getKey())
+            ->orderBy('branches.id')
+            ->get();
     }
 
     /**

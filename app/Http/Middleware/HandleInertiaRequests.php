@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\LoginWorkspaces;
 use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,13 +48,17 @@ class HandleInertiaRequests extends Middleware
             ],
             'tenant' => $tenant?->only(['id', 'name', 'currency_code']),
             'activeBranch' => $context->branch()?->only(['id', 'name', 'code']),
+            'allBranches' => $context->viewsAllBranches(),
+            'canSwitchBranch' => $tenant !== null && $request->user()?->isAdminOf($tenant),
             'branches' => $request->user() && $tenant
-                ? $request->user()->branches()
-                    ->wherePivot('tenant_id', $tenant->getKey())
-                    ->where('branches.tenant_id', $tenant->getKey())
-                    ->orderBy('branches.name')
-                    ->get(['branches.id', 'branches.name', 'branches.code'])
+                ? $request->user()->accessibleBranches($tenant)
+                    ->map->only(['id', 'name', 'code'])
+                    ->values()
                 : [],
+            // Shown on the signed-out pages, where there is no tenant context yet.
+            'bakeryName' => $tenant === null
+                ? app(LoginWorkspaces::class)->tenant()?->name
+                : $tenant->name,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

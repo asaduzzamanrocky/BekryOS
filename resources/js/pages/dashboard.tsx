@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { ChartNoAxesCombined, Package, ReceiptText } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { MoneyText } from '@/components/money-text';
@@ -32,13 +32,16 @@ export default function Dashboard({
     topProducts,
     recentSales,
 }: DashboardProps) {
+    const { activeBranch } = usePage().props;
+    const scope = activeBranch?.name ?? 'all branches';
+
     return (
         <>
             <Head title="Dashboard" />
             <main className="space-y-8 p-4 md:p-8">
                 <PageHeader
                     title="Dashboard"
-                    description="A clear view of today's activity for your active branch."
+                    description={`Today's activity for ${scope}.`}
                 />
 
                 <section
@@ -56,14 +59,14 @@ export default function Dashboard({
                         description={
                             salesToday === 0
                                 ? 'No sales recorded today'
-                                : 'Completed sales for this branch today'
+                                : `Completed sales for ${scope}`
                         }
                         icon={ChartNoAxesCombined}
                     />
                     <StatCard
                         title="Sales today"
                         value={String(salesToday)}
-                        description="Checkout activity for this branch"
+                        description={`Checkout activity for ${scope}`}
                         icon={ReceiptText}
                     />
                     <StatCard
@@ -94,7 +97,7 @@ export default function Dashboard({
                                     className="min-h-64"
                                 />
                             ) : (
-                                <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-secondary/40 p-6 text-center">
+                                <div className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-muted/60 p-6 text-center">
                                     <p className="text-sm text-muted-foreground">
                                         {salesToday} completed sale
                                         {salesToday === 1 ? '' : 's'} today
@@ -138,7 +141,7 @@ export default function Dashboard({
                                             className="flex items-center justify-between gap-3 rounded-xl bg-muted/40 p-3"
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
-                                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold">
+                                                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">
                                                     {index + 1}
                                                 </span>
                                                 <div className="min-w-0">
@@ -174,7 +177,7 @@ export default function Dashboard({
                         {recentSales.length === 0 ? (
                             <EmptyState
                                 title="Your first sale will show up here"
-                                description="Recent receipts for the active branch will be listed here."
+                                description={`Recent receipts for ${scope} will be listed here.`}
                                 icon={ReceiptText}
                                 className="min-h-48"
                             />

@@ -2,26 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Auth\EnterWorkspace;
 use App\Services\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class ActiveBranchController extends Controller
 {
-    public function update(Request $request, TenantContext $context): RedirectResponse
-    {
+    public function update(
+        Request $request,
+        TenantContext $context,
+        EnterWorkspace $workspace,
+    ): RedirectResponse {
+        $tenant = $context->tenantOrFail();
+        abort_unless($request->user()->isAdminOf($tenant), Response::HTTP_FORBIDDEN);
+
         $validated = $request->validate([
-            'branch_id' => ['required', 'integer', 'min:1'],
+            // A null branch means the "All branches" view.
+            'branch_id' => ['present', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $branch = $request->user()
-            ->branches()
-            ->wherePivot('tenant_id', $context->tenantOrFail()->getKey())
-            ->where('branches.tenant_id', $context->tenantOrFail()->getKey())
-            ->whereKey($validated['branch_id'])
-            ->firstOrFail();
+        $branch = $validated['branch_id'] === null
+            ? null
+            : $request->user()->accessibleBranches($tenant)->firstWhere('id', (int) $validated['branch_id']);
 
-        $request->session()->put('active_branch_id', $branch->getKey());
+        abort_if($validated['branch_id'] !== null && $branch === null, Response::HTTP_NOT_FOUND);
+
+        $workspace->activate($request, $tenant, $branch);
 
         return back();
     }

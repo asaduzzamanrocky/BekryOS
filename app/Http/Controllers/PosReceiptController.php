@@ -10,9 +10,8 @@ class PosReceiptController extends Controller
 {
     public function show(TenantContext $context, string $uuid): View
     {
-        $branch = $context->branchOrFail();
         $sale = Sale::query()
-            ->where('branch_id', $branch->getKey())
+            ->whereIn('branch_id', $context->branchIds())
             ->where('uuid', $uuid)
             ->with([
                 'tenant',
@@ -24,7 +23,7 @@ class PosReceiptController extends Controller
 
         return view('pos.receipt', [
             'sale' => $sale,
-            'timezone' => $branch->timezone,
+            'timezone' => $sale->branch->timezone,
         ]);
     }
 }

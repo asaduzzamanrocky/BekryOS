@@ -7,10 +7,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductBranchPrice;
 use App\Models\Tenant;
-use App\Models\User;
 use App\Services\TenantContext;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -110,28 +108,9 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $owner = User::updateOrCreate(
-            ['email' => 'owner@bakeryos.test'],
-            [
-                'name' => 'Sweet Crumbs Owner',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-            ],
-        );
-
-        $owner->tenants()->syncWithoutDetaching([
-            $tenant->getKey() => ['role' => 'owner'],
-        ]);
-
-        foreach ($branches as $branch) {
-            $owner->branches()->syncWithoutDetaching([
-                $branch->getKey() => ['tenant_id' => $tenant->getKey()],
-            ]);
-        }
-
-        setPermissionsTeamId($tenant->getKey());
-        $owner->assignRole(Role::findOrCreate('Owner', 'web'));
-        setPermissionsTeamId(null);
         $context->clear();
+        setPermissionsTeamId(null);
+
+        $this->call(DemoUserSeeder::class);
     }
 }

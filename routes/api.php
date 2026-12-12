@@ -9,7 +9,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-Route::prefix('v1/pos')->middleware('auth:sanctum')->group(function () {
+Route::prefix('v1/pos')->middleware(['auth:sanctum', 'branch.active'])->group(function () {
     Route::get('catalog', PosCatalogController::class)->name('api.v1.pos.catalog');
     Route::post('sales', [CheckoutController::class, 'store'])->name('api.v1.pos.sales.store');
 });

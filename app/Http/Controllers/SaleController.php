@@ -13,13 +13,13 @@ class SaleController extends Controller
     public function index(TenantContext $context): Response
     {
         $tenant = $context->tenantOrFail();
-        $branch = $context->branchOrFail();
 
         return Inertia::render('sales/index', [
             'currencyCode' => $tenant->currency_code,
-            'branchName' => $branch->name,
+            'branchName' => $context->branch()?->name,
             'sales' => Sale::query()
-                ->where('branch_id', $branch->getKey())
+                ->whereIn('branch_id', $context->branchIds())
+                ->with('branch')
                 ->withCount('items')
                 ->orderByDesc('sold_at')
                 ->paginate(20)
@@ -27,8 +27,9 @@ class SaleController extends Controller
                     'uuid' => $sale->uuid,
                     'invoice_no' => $sale->invoice_no,
                     'sold_at' => $sale->sold_at
-                        ->timezone($branch->timezone)
+                        ->timezone($context->timezone())
                         ->format('M j, Y g:i A'),
+                    'branch' => $sale->branch->name,
                     'items_count' => $sale->items_count,
                     'total_paisa' => Money::toPaisa($sale->total),
                     'status' => $sale->status,

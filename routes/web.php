@@ -11,14 +11,15 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('pos', 'pos')->name('pos');
+    Route::view('pos', 'pos')->middleware('branch.active')->name('pos');
     Route::get('pos/receipt/{uuid}', [PosReceiptController::class, 'show'])
         ->name('pos.receipt.show');
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::put('active-branch', [ActiveBranchController::class, 'update'])
         ->name('active-branch.update');
     Route::resource('categories', CategoryController::class)->except('show');
-    Route::resource('products', ProductController::class)->except('show');
+    Route::resource('products', ProductController::class)->except('show')
+        ->middleware('branch.active');
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
 });
 

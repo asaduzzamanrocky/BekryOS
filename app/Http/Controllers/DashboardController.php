@@ -15,18 +15,18 @@ class DashboardController extends Controller
     public function index(TenantContext $context): Response
     {
         $tenant = $context->tenantOrFail();
-        $branch = $context->branchOrFail();
-        $localNow = now($branch->timezone);
+        $branchIds = $context->branchIds();
+        $localNow = now($context->timezone());
         $dayStart = $localNow->copy()->startOfDay()->utc();
         $dayEnd = $localNow->copy()->endOfDay()->utc();
         $todaySales = Sale::query()
-            ->where('branch_id', $branch->getKey())
+            ->whereIn('branch_id', $branchIds)
             ->whereBetween('sold_at', [$dayStart, $dayEnd])
             ->get(['total']);
         $topProducts = SaleItem::query()
             ->select(['product_id', 'product_name'])
             ->selectRaw('SUM(quantity) AS quantity, SUM(line_total) AS revenue')
-            ->where('branch_id', $branch->getKey())
+            ->whereIn('branch_id', $branchIds)
             ->whereHas('sale', fn (Builder $query) => $query
                 ->whereBetween('sold_at', [$dayStart, $dayEnd]))
             ->groupBy('product_id', 'product_name')
@@ -42,7 +42,7 @@ class DashboardController extends Controller
             ])
             ->values();
         $recentSales = Sale::query()
-            ->where('branch_id', $branch->getKey())
+            ->whereIn('branch_id', $branchIds)
             ->withCount('items')
             ->orderByDesc('sold_at')
             ->limit(5)
@@ -52,7 +52,7 @@ class DashboardController extends Controller
                 'invoice_no' => $sale->invoice_no,
                 'total_paisa' => Money::toPaisa($sale->total),
                 'sold_at' => $sale->sold_at
-                    ->timezone($branch->timezone)
+                    ->timezone($context->timezone())
                     ->format('M j, Y g:i A'),
                 'items_count' => $sale->items_count,
             ])
