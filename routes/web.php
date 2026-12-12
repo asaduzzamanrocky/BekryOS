@@ -10,6 +10,7 @@ use App\Http\Controllers\PosReceiptController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\AccountsController;
+use App\Http\Controllers\DeliveriesController;
 use Illuminate\Support\Facades\Route;
 
 // Guests are sent on to the login page.
@@ -56,6 +57,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('accounts', [AccountsController::class, 'index'])->name('accounts.index');
         Route::post('accounts/expenses', [AccountsController::class, 'expense'])->name('accounts.expenses.store');
         Route::post('accounts/transfers', [AccountsController::class, 'transfer'])->name('accounts.transfers.store');
+    });
+    Route::middleware('can:view-reports')->group(function () {
+        Route::get('deliveries', [DeliveriesController::class, 'index'])->name('deliveries.index');
+        Route::patch('deliveries/{order}/status', [DeliveriesController::class, 'updateStatus'])->name('deliveries.status');
+        Route::post('deliveries/{order}/settle-cod', [DeliveriesController::class, 'settleCod'])->name('deliveries.cod.settle');
     });
 });
 

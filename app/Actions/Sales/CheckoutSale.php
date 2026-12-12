@@ -14,6 +14,8 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
 use App\Models\AccountingAccount;
+use App\Models\DeliveryOrder;
+use App\Models\DeliveryZone;
 use App\Services\SmsSender;
 use App\Services\Accounting;
 use App\Services\TenantContext;
@@ -47,6 +49,7 @@ class CheckoutSale
         ?string $reference = null,
         ?string $customerName = null,
         ?string $customerPhone = null,
+        array $delivery = [],
     ): array {
         $items = $this->mergeDuplicateLines($items);
 
@@ -61,6 +64,7 @@ class CheckoutSale
             $reference,
             $customerName,
             $customerPhone,
+            $delivery,
             &$sale,
         ): array {
             $tenant = $context->tenantOrFail();
@@ -210,6 +214,39 @@ class CheckoutSale
                 'customer_name' => $customerName,
                 'customer_phone' => $customerPhone,
             ]);
+
+            $orderType = $delivery['order_type'] ?? 'walk_in';
+            if (in_array($orderType, ['pickup', 'delivery'], true)) {
+                $zone = null;
+                $deliveryCharge = 0;
+                if ($orderType === 'delivery' && ! empty($delivery['zone_id'])) {
+                    $zone = DeliveryZone::query()
+                        ->where('tenant_id', $tenant->id)
+                        ->where('branch_id', $branch->id)
+                        ->findOrFail((int) $delivery['zone_id']);
+                    $deliveryCharge = Money::toPaisa((string) $zone->charge);
+                }
+
+                DeliveryOrder::create([
+                    'tenant_id' => $tenant->id,
+                    'branch_id' => $branch->id,
+                    'sale_id' => $sale->id,
+                    'zone_id' => $zone?->id,
+                    'order_type' => $orderType,
+                    'customer_name' => $customerName ?: 'Walk-in customer',
+                    'customer_phone' => $customerPhone ?: '',
+                    'address' => $delivery['address'] ?? null,
+                    'delivery_charge' => Money::fromPaisa($deliveryCharge),
+                    'scheduled_at' => $delivery['scheduled_at'] ?? null,
+                    'time_slot' => $delivery['time_slot'] ?? null,
+                    'note' => $delivery['note'] ?? null,
+                    'payment_mode' => $delivery['payment_mode'] ?? 'paid',
+                    'cod_amount' => ($delivery['payment_mode'] ?? 'paid') === 'cod'
+                        ? Money::fromPaisa($totalPaisa)
+                        : '0.00',
+                    'status' => 'pending',
+                ]);
+            }
 
             foreach ($lineItems as $lineItem) {
                 $product = $lineItem['product'];

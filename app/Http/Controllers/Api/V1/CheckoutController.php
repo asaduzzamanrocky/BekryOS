@@ -33,6 +33,13 @@ class CheckoutController extends Controller
             ],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:30', new Phone],
+            'order_type' => ['sometimes', Rule::in(['walk_in', 'pickup', 'delivery'])],
+            'delivery_address' => ['nullable', 'string', 'max:500'],
+            'delivery_zone_id' => ['nullable', 'integer'],
+            'delivery_scheduled_at' => ['nullable', 'date'],
+            'delivery_time_slot' => ['nullable', 'string', 'max:100'],
+            'delivery_note' => ['nullable', 'string', 'max:500'],
+            'payment_mode' => ['sometimes', Rule::in(['paid', 'cod'])],
         ], [
             'payment_reference.required' => __('Enter the TrxID from the customer’s payment.'),
         ]);
@@ -47,6 +54,15 @@ class CheckoutController extends Controller
             $validated['payment_reference'] ?? null,
             $validated['customer_name'] ?? null,
             PhoneNumber::normalize($validated['customer_phone'] ?? null),
+            [
+                'order_type' => $validated['order_type'] ?? 'walk_in',
+                'address' => $validated['delivery_address'] ?? null,
+                'zone_id' => $validated['delivery_zone_id'] ?? null,
+                'scheduled_at' => $validated['delivery_scheduled_at'] ?? null,
+                'time_slot' => $validated['delivery_time_slot'] ?? null,
+                'note' => $validated['delivery_note'] ?? null,
+                'payment_mode' => $validated['payment_mode'] ?? 'paid',
+            ],
         );
 
         return response()->json($receipt, JsonResponse::HTTP_CREATED);

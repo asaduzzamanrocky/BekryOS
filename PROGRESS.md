@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1. Sidebar menus | In progress | Grouped sidebar structure added; links and permissions need final wiring as modules are implemented. |
 | 2. Accounting | Partial | Tenant/branch account and immutable journal foundations added; POS sales post to asset/sales accounts. Expense and transfer endpoints exist; reports/export need completion. |
-| 3. Delivery workflow | Existing settings only | Courier settings exist; POS order workflow and COD settlement are not implemented. |
+| 3. Delivery workflow | Partial | Existing courier/zone settings reused; delivery orders, riders, status history, board and COD settlement backend added. POS delivery popup and full status UI remain. |
 | 4. Production, batches & expiry | Not started | No stock ledger or production batch models exist. |
 | 5. Daily stock | Not started | Not implemented. |
 | 6. POS printing | Complete/Pending verification | Phase 1 print popup exists; final animation and browser-print behavior need verification. |
