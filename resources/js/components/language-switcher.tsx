@@ -33,32 +33,51 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         }
     }
 
+    const other = LANGUAGES.find(({ value }) => value !== active)!;
+
     return (
-        <div
-            role="group"
-            aria-label={t('Language')}
-            className="inline-flex shrink-0 gap-1 rounded-lg bg-muted p-1"
-        >
-            {LANGUAGES.map(({ value, label, short }) => (
+        <>
+            {compact && (
                 <button
-                    key={value}
                     type="button"
-                    lang={value}
-                    aria-label={label}
-                    aria-pressed={value === active}
+                    lang={other.value}
+                    aria-label={other.label}
                     disabled={saving}
-                    onClick={() => void choose(value)}
-                    className={cn(
-                        'min-h-11 min-w-11 rounded-md text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
-                        compact ? 'px-2' : 'px-4',
-                        value === active
-                            ? 'bg-card text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    onClick={() => void choose(other.value)}
+                    className="size-11 shrink-0 rounded-md text-sm font-semibold hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none xl:hidden"
                 >
-                    {compact ? short : label}
+                    {other.short}
                 </button>
-            ))}
-        </div>
+            )}
+            <div
+                role="group"
+                aria-label={t('Language')}
+                className={cn(
+                    'inline-flex shrink-0 gap-1 rounded-lg bg-muted p-1',
+                    compact && 'max-xl:hidden',
+                )}
+            >
+                {LANGUAGES.map(({ value, label, short }) => (
+                    <button
+                        key={value}
+                        type="button"
+                        lang={value}
+                        aria-label={label}
+                        aria-pressed={value === active}
+                        disabled={saving}
+                        onClick={() => void choose(value)}
+                        className={cn(
+                            'min-h-11 min-w-11 rounded-md text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
+                            compact ? 'px-2' : 'px-4',
+                            value === active
+                                ? 'bg-card text-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        {compact ? short : label}
+                    </button>
+                ))}
+            </div>
+        </>
     );
 }

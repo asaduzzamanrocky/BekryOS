@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { CheckRow } from '@/components/check-row';
@@ -8,7 +8,7 @@ import { SettingsCard } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { displayDigits, t } from '@/lib/i18n';
 import { savePreferences } from '@/lib/preferences';
-import type { Preferences } from '@/lib/preferences';
+import { configureSound, playClick, useSound } from '@/lib/sound';
 
 /** Null for people who never approve anything. */
 export type PreferencesData = { has_approval_pin: boolean | null };
@@ -16,38 +16,35 @@ export type PreferencesData = { has_approval_pin: boolean | null };
 /** Each change saves straight away, so there is no save button. */
 export function PreferencesTab({ data }: { data: PreferencesData }) {
     const saved = usePage().props.preferences;
-    const [values, setValues] = useState({
-        sound_enabled: saved?.sound_enabled ?? true,
-        sound_volume: saved?.sound_volume ?? 40,
-        bangla_digits: saved?.bangla_digits ?? false,
-    });
+    const sound = useSound();
+    const [banglaDigits, setBanglaDigits] = useState(
+        saved?.bangla_digits ?? false,
+    );
 
-    async function save(changes: Partial<Preferences>) {
-        const previous = values;
-        setValues((current) => ({ ...current, ...changes }));
+    async function saveEnabled(enabled: boolean) {
+        configureSound({ enabled });
+        playClick();
 
-        if (await savePreferences(changes)) {
-            router.reload({ only: ['preferences'] });
-        } else {
-            setValues(previous);
+        if (!(await savePreferences({ sound_enabled: enabled }))) {
+            configureSound({ enabled: !enabled });
         }
     }
 
     async function saveDigits(bangla_digits: boolean) {
-        setValues((current) => ({ ...current, bangla_digits }));
+        setBanglaDigits(bangla_digits);
 
         // Numbers everywhere change with this, so start the page again.
         if (await savePreferences({ bangla_digits })) {
             window.location.reload();
         } else {
-            setValues((current) => ({
-                ...current,
-                bangla_digits: !bangla_digits,
-            }));
+            setBanglaDigits(!bangla_digits);
         }
     }
 
-    const saveVolume = () => void save({ sound_volume: values.sound_volume });
+    function saveVolume() {
+        playClick();
+        void savePreferences({ sound_volume: sound.volume });
+    }
 
     return (
         <>
@@ -67,15 +64,13 @@ export function PreferencesTab({ data }: { data: PreferencesData }) {
                     <div className="space-y-2">
                         <CheckRow
                             id="sound-enabled"
-                            checked={values.sound_enabled}
-                            onChange={(sound_enabled) =>
-                                void save({ sound_enabled })
-                            }
+                            checked={sound.enabled}
+                            onChange={(enabled) => void saveEnabled(enabled)}
                             hint={t('Menu clicks and completed sales.')}
                         >
                             {t('Play sounds')}
                         </CheckRow>
-                        {values.sound_enabled && (
+                        {sound.enabled && (
                             <div className="flex max-w-sm items-center gap-3 pl-7">
                                 <Label htmlFor="sound-volume">
                                     {t('Volume')}
@@ -86,13 +81,10 @@ export function PreferencesTab({ data }: { data: PreferencesData }) {
                                     min={0}
                                     max={100}
                                     step={5}
-                                    value={values.sound_volume}
+                                    value={sound.volume}
                                     onChange={(event) =>
-                                        setValues({
-                                            ...values,
-                                            sound_volume: Number(
-                                                event.target.value,
-                                            ),
+                                        configureSound({
+                                            volume: Number(event.target.value),
                                         })
                                     }
                                     onPointerUp={saveVolume}
@@ -100,14 +92,14 @@ export function PreferencesTab({ data }: { data: PreferencesData }) {
                                     className="h-11 min-w-0 flex-1 accent-primary"
                                 />
                                 <span className="w-12 text-right text-sm tabular-nums">
-                                    {displayDigits(values.sound_volume)}%
+                                    {displayDigits(sound.volume)}%
                                 </span>
                             </div>
                         )}
                     </div>
                     <CheckRow
                         id="bangla-digits"
-                        checked={values.bangla_digits}
+                        checked={banglaDigits}
                         onChange={(checked) => void saveDigits(checked)}
                         hint={t('Used when the language is Bangla.')}
                     >

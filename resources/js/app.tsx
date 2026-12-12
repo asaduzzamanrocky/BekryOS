@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { configureI18n, currentLocale } from '@/lib/i18n';
+import { configureSound } from '@/lib/sound';
 
 const appName = import.meta.env.VITE_APP_NAME || 'BakeryOS';
 
@@ -43,7 +44,21 @@ void createInertiaApp({
 
 // Signing in can bring a different saved language than the login page had.
 if (typeof window !== 'undefined') {
+    let soundOwner: number | undefined;
+
     router.on('navigate', ({ detail }) => {
+        const { auth, preferences } = detail.page.props;
+
+        // Only when someone signs in: later pages can come from the prefetch cache
+        // and still carry a choice that was changed since.
+        if (preferences && auth.user && auth.user.id !== soundOwner) {
+            soundOwner = auth.user.id;
+            configureSound({
+                enabled: preferences.sound_enabled,
+                volume: preferences.sound_volume,
+            });
+        }
+
         if (detail.page.props.locale !== currentLocale()) {
             window.location.reload();
         }

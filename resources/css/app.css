@@ -170,6 +170,53 @@
     }
 }
 
+/* Animations in public/lottie take their colours from the theme. */
+.lottie {
+    .l-fill-primary path {
+        fill: var(--primary);
+    }
+    .l-fill-secondary path {
+        fill: var(--secondary);
+    }
+    .l-fill-chart-5 path {
+        fill: var(--chart-3);
+    }
+    .l-fill-muted path {
+        fill: var(--border);
+    }
+    .l-fill-brand path {
+        fill: var(--brand-foreground);
+    }
+    .l-fill-success path {
+        fill: #059669;
+    }
+    .l-fill-wheat path {
+        fill: #d7ae77;
+    }
+    .l-line-wheat path {
+        stroke: #d7ae77;
+    }
+    .l-line-brand path {
+        stroke: var(--brand-foreground);
+    }
+    .l-line-card path {
+        stroke: #ffffff;
+    }
+}
+
+.dark .lottie {
+    .l-fill-wheat path {
+        fill: var(--chart-3);
+    }
+    .l-line-wheat path {
+        stroke: var(--chart-3);
+    }
+}
+
+:root:not(.dark) .lottie .l-fill-chart-5 path {
+    fill: var(--chart-5);
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

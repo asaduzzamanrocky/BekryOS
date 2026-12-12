@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { Animation } from '@/components/animation';
 import { BakeryIllustration } from '@/components/bakery-illustration';
 import { BrandMark } from '@/components/brand-mark';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -26,7 +27,12 @@ export default function AuthSplitLayout({
                         {brand}
                     </span>
                 </div>
-                <BakeryIllustration className="mx-auto w-full max-w-lg" />
+                <Animation
+                    name="login"
+                    className="mx-auto aspect-[480/340] w-full max-w-lg"
+                >
+                    <BakeryIllustration className="size-full" />
+                </Animation>
                 <p className="relative max-w-md text-xl leading-relaxed">
                     {t(
                         'Fresh from the oven, straight to the counter. Every shop, every sale, in one place.',

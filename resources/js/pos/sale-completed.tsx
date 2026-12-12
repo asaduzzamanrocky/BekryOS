@@ -1,4 +1,5 @@
 import { CircleCheck } from 'lucide-react';
+import { Animation } from '@/components/animation';
 import { MoneyText } from '@/components/money-text';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,10 +31,13 @@ export function SaleCompleted({
                         document.getElementById('pos-search')?.focus();
                     }}
                 >
-                    <CircleCheck
-                        aria-hidden="true"
-                        className="mx-auto size-16 text-emerald-600 dark:text-emerald-400"
-                    />
+                    <Animation
+                        name="success"
+                        loop={false}
+                        className="mx-auto size-28"
+                    >
+                        <CircleCheck className="size-16 text-emerald-600 dark:text-emerald-400" />
+                    </Animation>
                     <DialogTitle className="text-xl">
                         {t('Sale completed')}
                     </DialogTitle>

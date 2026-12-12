@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import PosApp from '@/pos/pos-app';
 import '../../css/app.css';
@@ -15,7 +16,9 @@ initializeTheme();
 
 createRoot(rootElement).render(
     <StrictMode>
-        <PosApp />
-        <Toaster />
+        <TooltipProvider>
+            <PosApp />
+            <Toaster />
+        </TooltipProvider>
     </StrictMode>,
 );

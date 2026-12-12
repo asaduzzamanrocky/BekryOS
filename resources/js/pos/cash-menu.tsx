@@ -43,9 +43,9 @@ export function CashMenu({
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="min-h-12">
+                    <Button variant="outline" className="min-h-12 max-sm:px-3">
                         <Banknote aria-hidden="true" />
-                        {shift.register}
+                        <span className="max-sm:sr-only">{shift.register}</span>
                         <ChevronDown aria-hidden="true" />
                     </Button>
                 </DropdownMenuTrigger>

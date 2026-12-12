@@ -49,7 +49,7 @@ export function BranchSwitcher() {
         >
             <SelectTrigger
                 aria-label={t('Active branch')}
-                className="max-w-56 min-w-0 bg-card font-medium"
+                className="w-full max-w-56 min-w-0 bg-card font-medium [&>span]:mr-auto [&>span]:truncate"
             >
                 <Store aria-hidden="true" className="text-primary" />
                 <SelectValue />

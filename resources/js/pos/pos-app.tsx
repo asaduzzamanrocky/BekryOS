@@ -1,10 +1,12 @@
 import { LoaderCircle, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Animation } from '@/components/animation';
 import { EmptyState } from '@/components/empty-state';
 import { MoneyText } from '@/components/money-text';
 import { Button } from '@/components/ui/button';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, t } from '@/lib/i18n';
+import { playSuccess } from '@/lib/sound';
 import type { ClosedShift } from '@/components/cash/close-shift-modal';
 import { CartPanel } from '@/pos/cart-panel';
 import { usePosCart } from '@/pos/cart-store';
@@ -67,16 +69,15 @@ export default function PosApp() {
     if (!catalog || !shift.state) {
         return (
             <main className="flex min-h-screen items-center justify-center">
-                <p
+                <div
                     role="status"
-                    className="flex items-center gap-3 text-muted-foreground"
+                    className="flex flex-col items-center gap-3 text-muted-foreground"
                 >
-                    <LoaderCircle
-                        className="size-5 animate-spin"
-                        aria-hidden="true"
-                    />
+                    <Animation name="loading" className="h-[70px] w-[140px]">
+                        <LoaderCircle className="size-6 animate-spin" />
+                    </Animation>
                     {t('Loading products…')}
-                </p>
+                </div>
             </main>
         );
     }
@@ -123,7 +124,10 @@ function PosScreen({
                     <ProductBrowser catalog={catalog} />
                     <CartPanel
                         catalog={catalog}
-                        onCompleted={setReceipt}
+                        onCompleted={(receipt) => {
+                            setReceipt(receipt);
+                            playSuccess();
+                        }}
                         onShiftMissing={() => void reloadShift()}
                     />
                 </div>

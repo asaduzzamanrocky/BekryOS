@@ -624,5 +624,12 @@
     "Queued": "অপেক্ষমাণ",
     "Sent": "পাঠানো হয়েছে",
     "Recorded": "তালিকায় আছে",
-    "Failed": "ব্যর্থ"
+    "Failed": "ব্যর্থ",
+    "POS": "POS",
+    "Open POS (F2)": "POS খুলুন (F2)",
+    "Use the light theme": "হালকা থিম ব্যবহার করুন",
+    "Use the dark theme": "গাঢ় থিম ব্যবহার করুন",
+    "Turn sounds off": "শব্দ বন্ধ করুন",
+    "Turn sounds on": "শব্দ চালু করুন",
+    "Account menu for :name": ":name-এর অ্যাকাউন্ট মেনু"
 }

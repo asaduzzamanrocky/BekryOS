@@ -89,6 +89,7 @@ export default function ProductsIndex({
                                         'Add bakery items to start building your catalog.',
                                     )}
                                     icon={CakeSlice}
+                                    animated
                                 />
                             </div>
                         ) : (

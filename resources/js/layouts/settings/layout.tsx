@@ -18,6 +18,7 @@ import { useEffect, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { t } from '@/lib/i18n';
+import { playClick } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 
 type SettingsTab = {
@@ -143,6 +144,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 <Link
                                     key={href}
                                     href={href}
+                                    onClick={playClick}
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
                                         'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',

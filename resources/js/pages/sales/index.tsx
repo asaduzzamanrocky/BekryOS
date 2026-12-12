@@ -64,6 +64,7 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                         'Completed checkout receipts will appear here.',
                                     )}
                                     icon={ReceiptText}
+                                    animated
                                     action={
                                         branchName && (
                                             <Button
