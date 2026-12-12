@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,12 +36,24 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $context = app(TenantContext::class);
+        $tenant = $context->tenant();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
             ],
+            'tenant' => $tenant?->only(['id', 'name', 'currency_code']),
+            'activeBranch' => $context->branch()?->only(['id', 'name', 'code']),
+            'branches' => $request->user() && $tenant
+                ? $request->user()->branches()
+                    ->wherePivot('tenant_id', $tenant->getKey())
+                    ->where('branches.tenant_id', $tenant->getKey())
+                    ->orderBy('branches.name')
+                    ->get(['branches.id', 'branches.name', 'branches.code'])
+                : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

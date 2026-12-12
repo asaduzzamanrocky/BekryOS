@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { BranchOption, TenantSummary } from '@/types/tenant';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -11,6 +12,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            tenant: TenantSummary | null;
+            activeBranch: BranchOption | null;
+            branches: BranchOption[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
