@@ -38,6 +38,21 @@ export function playSuccess(): void {
     ]);
 }
 
+/** The soft brrr of a till printer, then the finished-sale notes. */
+export function playPrinter(): void {
+    play(0.5, [
+        ...Array.from({ length: 22 }, (_, index) => ({
+            at: index * 0.065,
+            length: 0.05,
+            from: index % 2 ? 210 : 250,
+            to: 180,
+        })),
+        { at: 1.5, length: 0.25, from: 523, to: 523 },
+        { at: 1.6, length: 0.25, from: 659, to: 659 },
+        { at: 1.7, length: 0.45, from: 784, to: 784 },
+    ]);
+}
+
 /** The sounds are made here, so there is no file to download. */
 function play(loudness: number, notes: Note[]): void {
     // Browsers only allow sound after the person has used the page.

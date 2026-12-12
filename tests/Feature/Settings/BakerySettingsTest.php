@@ -247,7 +247,13 @@ it('adds VAT on top or takes it out of the price', function (bool $included, int
         ->assertJsonPath('change_paisa', 20000 - $total)
         ->json('uuid');
 
-    $this->actingAs(demoUser('cashier1'))->get("/pos/receipt/{$uuid}")->assertOk()->assertSee('VAT (7.5%)');
+    $this->actingAs(demoUser('cashier1'))->getJson("/pos/receipt/{$uuid}")
+        ->assertOk()
+        ->assertJsonPath('document.title', 'Receipt')
+        ->assertJsonFragment([
+            'label' => $included ? 'Includes VAT (7.5%)' : 'VAT (7.5%)',
+            'value' => '৳ '.number_format($vat / 100, 2),
+        ]);
 })->with([
     'added' => [false, 1125, 16125],
     'included' => [true, 1047, 15000],

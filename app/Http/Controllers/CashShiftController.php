@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\CashMovement;
 use App\Models\CashShift;
 use App\Services\Audit;
+use App\Services\PrintDocuments;
 use App\Services\ShiftTotals;
 use App\Services\TenantContext;
 use App\Support\Display;
@@ -19,7 +20,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -125,21 +125,13 @@ class CashShiftController extends Controller
         return response()->noContent();
     }
 
-    public function report(CashShift $shift): View
+    public function report(Request $request, CashShift $shift, PrintDocuments $documents): Response|JsonResponse
     {
-        $shift->load(['branch.settings', 'branch.tenant', 'register', 'opener', 'closer', 'approver']);
+        $print = $documents->shift($shift);
 
-        return view('cash-shifts.report', [
-            'shift' => $shift,
-            'summary' => $this->totals->summary($shift),
-            'movements' => $shift->movements()
-                ->whereIn('type', ['cash_in', 'cash_out', 'refund'])
-                ->with('approver')
-                ->orderBy('id')
-                ->get(),
-            'display' => Display::current(),
-            'timezone' => $shift->branch->timezone,
-        ]);
+        return $request->expectsJson()
+            ? response()->json($print)
+            : Inertia::render('print', [...$print, 'back' => $request->user()->can('view-reports') ? '/cash-shifts' : '/pos']);
     }
 
     /** @return Builder<CashShift> */

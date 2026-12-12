@@ -18,10 +18,11 @@ class SmsSender
 {
     public function __construct(private readonly TenantContext $context) {}
 
-    public function saleReceipt(Sale $sale): ?SmsLog
+    /** Goes to the customer on the sale, unless another phone is given. */
+    public function saleReceipt(Sale $sale, ?string $phone = null): ?SmsLog
     {
         $settings = $this->settings();
-        $to = PhoneNumber::normalize($sale->customer_phone);
+        $to = $phone ?? PhoneNumber::normalize($sale->customer_phone);
 
         if ($to === null || ! $settings->sends(SmsTemplate::SaleReceipt)) {
             return null;

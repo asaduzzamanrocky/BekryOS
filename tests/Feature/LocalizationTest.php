@@ -110,10 +110,14 @@ it('accepts only ASCII numbers from the POS and prints the receipt in the branch
         $this->actingAs(demoUser('manager1'))->put("/settings/branches/{$branch->id}/receipt", [
             'paper_width' => 80, 'receipt_language' => $language, 'show_logo' => true, 'show_vat' => true,
         ])->assertSessionHasNoErrors();
-        $response = $this->actingAs($cashier)->get("/pos/receipt/{$uuid}")->assertOk()->assertSee($shown);
+        $response = $this->actingAs($cashier)->getJson("/pos/receipt/{$uuid}")
+            ->assertOk()
+            ->assertJsonPath('document.title', $language === 'both' ? 'রসিদ / Receipt' : ($language === 'bn' ? 'রসিদ' : 'Receipt'))
+            ->assertJsonPath('paper.width', 80)
+            ->assertJsonFragment(['label' => $shown]);
 
         if ($hidden !== null) {
-            $response->assertDontSee($hidden);
+            $response->assertJsonMissing(['label' => $hidden]);
         }
     }
 

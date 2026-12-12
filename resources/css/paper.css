@@ -1,0 +1,272 @@
+/*
+ * What comes out of the printer. Sizes are in mm and the colours are fixed, so the
+ * preview on screen is the printed page in either theme.
+ */
+.paper {
+    --ink: #201a16;
+    --soft: #5c544e;
+    box-sizing: border-box;
+    width: calc(var(--paper-width) * 1mm);
+    padding: calc(var(--paper-margin) * 1mm);
+    background: #fff;
+    color: var(--ink);
+    font-family: 'Inter', 'Hind Siliguri', Arial, sans-serif;
+    font-size: var(--paper-font);
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+    color-scheme: light;
+    print-color-adjust: exact;
+}
+.paper:lang(bn),
+.paper-bangla {
+    font-family: 'Hind Siliguri', 'Inter', Arial, sans-serif;
+}
+.paper.paper-mono {
+    font-family:
+        ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', 'Hind Siliguri',
+        monospace;
+}
+.paper * {
+    box-sizing: border-box;
+    margin: 0;
+}
+.paper-head {
+    text-align: center;
+}
+.paper .paper-logo {
+    display: block;
+    margin: 0 auto 2mm;
+    max-width: 70%;
+    height: calc(var(--paper-logo) * 1mm);
+    object-fit: contain;
+}
+.paper-name {
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.paper-line-text {
+    white-space: pre-line;
+    color: var(--soft);
+}
+.paper .paper-subtitle {
+    margin-top: 1mm;
+    font-size: 1.1em;
+    font-weight: 700;
+}
+.paper .paper-section {
+    margin-top: 2mm;
+    padding-top: 2mm;
+    border-top: 1px dashed #8a817a;
+}
+.paper-section h3 {
+    margin-bottom: 1mm;
+    font-size: 1.05em;
+    font-weight: 700;
+    text-align: center;
+}
+.paper-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+    padding: 0.4mm 0;
+}
+.paper-row > :last-child {
+    max-width: 65%;
+    text-align: right;
+}
+.paper-row-start {
+    justify-content: flex-start;
+    gap: 1mm;
+}
+.paper-row-start > :last-child {
+    max-width: none;
+    text-align: left;
+    font-weight: 600;
+}
+.paper-row-muted {
+    color: var(--soft);
+}
+.paper .paper-row-strong {
+    margin-top: 1mm;
+    padding-top: 1.2mm;
+    border-top: 1px solid var(--ink);
+    font-size: 1.25em;
+    font-weight: 700;
+}
+.paper-bold .paper-totals {
+    font-weight: 700;
+}
+.paper table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.paper th,
+.paper td {
+    padding: 0.7mm 0;
+    vertical-align: top;
+    font-weight: inherit;
+}
+.paper th {
+    padding-bottom: 1.2mm;
+    font-weight: 600;
+    text-align: left;
+}
+.paper .paper-number {
+    padding-left: 1.5mm;
+    text-align: right;
+    white-space: nowrap;
+}
+.paper-detail {
+    color: var(--soft);
+    font-size: 0.92em;
+}
+.paper .paper-copy-mark {
+    margin-top: 1mm;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+.paper-footer {
+    text-align: center;
+    white-space: pre-line;
+}
+
+/* Invoice on office paper. */
+.paper-sheet .paper-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10mm;
+}
+.paper-sheet .paper-head {
+    text-align: left;
+}
+.paper.paper-sheet .paper-logo {
+    margin: 0 0 3mm;
+}
+.paper-sheet .paper-meta {
+    min-width: 45%;
+    text-align: right;
+}
+.paper-sheet .paper-doc-title {
+    font-size: 2em;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.paper-sheet .paper-row-start {
+    justify-content: flex-end;
+}
+.paper.paper-sheet .paper-section {
+    margin-top: 6mm;
+    padding-top: 0;
+    border: 0;
+}
+.paper.paper-sheet .paper-meta .paper-section {
+    margin-top: 1mm;
+}
+.paper-sheet thead th {
+    padding: 2mm;
+    border-bottom: 1.5px solid var(--ink);
+}
+.paper-sheet tbody td {
+    padding: 2mm;
+    border-bottom: 1px solid #d9d2cb;
+}
+.paper-sheet tr,
+.paper-sheet .paper-totals {
+    break-inside: avoid;
+}
+.paper.paper-sheet .paper-totals {
+    width: 50%;
+    margin-left: auto;
+}
+.paper.paper-sheet .paper-footer {
+    margin-top: 12mm;
+}
+
+/* The till printer in the receipt popup. */
+.receipt-feed {
+    animation: receipt-feed var(--feed, 1.5s) steps(26, end) both;
+}
+.receipt-feed .paper-line {
+    animation: receipt-line 0.22s ease-out both;
+    animation-delay: calc(var(--line, 0) * var(--feed, 1.5s) * 0.85);
+}
+.receipt-torn {
+    height: 8px;
+    margin-top: -1px;
+    background: conic-gradient(from -45deg at bottom, transparent 90deg, #fff 0)
+        0 0 / 12px 8px repeat-x;
+}
+.receipt-feed .receipt-curl {
+    transform-origin: top;
+    animation: receipt-curl var(--feed, 1.5s) ease-out both;
+}
+@keyframes receipt-feed {
+    from {
+        transform: translateY(-100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+@keyframes receipt-line {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+@keyframes receipt-curl {
+    0%,
+    70% {
+        transform: perspective(300px) rotateX(-38deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+@keyframes printer-shake {
+    50% {
+        transform: translateY(0.6px);
+    }
+}
+.printer-busy {
+    animation: printer-shake 0.09s linear infinite;
+}
+
+#print-root {
+    position: absolute;
+    top: 0;
+    left: -10000px;
+}
+@media print {
+    html[data-printing],
+    html[data-printing] body {
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+    html[data-printing] body > :not(#print-root) {
+        display: none !important;
+    }
+    html[data-printing] #print-root {
+        position: static;
+    }
+    #print-root .paper + .paper {
+        break-before: page;
+    }
+    /* Here the page has the margins, so that every page of a long invoice gets them. */
+    #print-root .paper-sheet {
+        width: auto;
+        min-height: 0 !important;
+        padding: 0;
+    }
+}

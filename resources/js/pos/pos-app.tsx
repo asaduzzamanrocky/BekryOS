@@ -6,7 +6,8 @@ import { MoneyText } from '@/components/money-text';
 import { Button } from '@/components/ui/button';
 import { HttpError, requestJson } from '@/lib/http';
 import { displayDigits, t } from '@/lib/i18n';
-import { playSuccess } from '@/lib/sound';
+import { useRecordDialog } from '@/hooks/use-record-dialog';
+import { playPrinter, playSuccess } from '@/lib/sound';
 import type { ClosedShift } from '@/components/cash/close-shift-modal';
 import { CartPanel } from '@/pos/cart-panel';
 import { usePosCart } from '@/pos/cart-store';
@@ -14,6 +15,7 @@ import { CashMenu, ShiftClosedDialog } from '@/pos/cash-menu';
 import { OpenShiftModal } from '@/pos/open-shift-modal';
 import { leavePos, PosHeader } from '@/pos/pos-header';
 import { ProductBrowser } from '@/pos/product-browser';
+import { RecentSales } from '@/pos/recent-sales';
 import { SaleCompleted } from '@/pos/sale-completed';
 import type { PosCatalog, PosReceipt } from '@/pos/types';
 import { useShift } from '@/pos/use-shift';
@@ -102,12 +104,13 @@ function PosScreen({
 }) {
     const currency = catalog.tenant.currency_code;
     const [closed, setClosed] = useState<ClosedShift | null>(null);
-    const [receipt, setReceipt] = useState<PosReceipt | null>(null);
+    const receipt = useRecordDialog<PosReceipt>();
 
     return (
         <main className="min-h-screen bg-background p-4 max-lg:pb-24 md:p-6 md:max-lg:pb-24">
             <div className="mx-auto max-w-[1600px] space-y-5">
                 <PosHeader branch={catalog.branch}>
+                    <RecentSales currencyCode={currency} />
                     {shift.shift && (
                         <CashMenu
                             state={shift}
@@ -124,16 +127,33 @@ function PosScreen({
                     <ProductBrowser catalog={catalog} />
                     <CartPanel
                         catalog={catalog}
-                        onCompleted={(receipt) => {
-                            setReceipt(receipt);
-                            playSuccess();
+                        onCompleted={(sale) => {
+                            receipt.show(sale);
+
+                            if (
+                                window.matchMedia(
+                                    '(prefers-reduced-motion: reduce)',
+                                ).matches
+                            ) {
+                                playSuccess();
+                            } else {
+                                playPrinter();
+                            }
                         }}
                         onShiftMissing={() => void reloadShift()}
                     />
                 </div>
             </div>
             <CartShortcut currencyCode={currency} />
-            <SaleCompleted receipt={receipt} onClose={() => setReceipt(null)} />
+            {receipt.record && (
+                <SaleCompleted
+                    key={receipt.key}
+                    open={receipt.open}
+                    receipt={receipt.record}
+                    canSms={catalog.sms_receipts}
+                    onClose={receipt.close}
+                />
+            )}
             <ShiftClosedDialog
                 result={closed}
                 currencyCode={currency}

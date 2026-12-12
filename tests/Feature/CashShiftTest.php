@@ -92,9 +92,12 @@ it('works out the expected cash and the difference', function () {
     ]);
     sell('cashier1')->assertJsonValidationErrors('shift');
 
-    $this->actingAs(demoUser('cashier1'))->get("/cash-shifts/{$shift->id}/report")
+    $this->actingAs(demoUser('cashier1'))->getJson("/cash-shifts/{$shift->id}/report")
         ->assertOk()
-        ->assertSeeInOrder(['Shop 1 Cashier', 'Cash', '৳ 160.00', 'Card', '৳ 160.00', '৳ 320.00', '৳ 1,174.50', '৳ 1,170.00', '−৳ 4.50', 'Wrong change']);
+        ->assertJsonPath('document.title', 'Z-report')
+        ->assertJsonPath('paper.width', 80)
+        ->assertJsonFragment(['label' => 'Cashier', 'value' => 'Shop 1 Cashier'])
+        ->assertJsonFragment(['label' => 'Difference', 'value' => '−৳ 4.50']);
 });
 
 it('allows one open shift per register and per person', function () {

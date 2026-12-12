@@ -5,6 +5,7 @@ import { CashDifference } from '@/components/cash/cash-field';
 import { ExpectedCash, SalesByMethod } from '@/components/cash/shift-summary';
 import type { ShiftSummaryData } from '@/components/cash/shift-summary';
 import { MoneyText } from '@/components/money-text';
+import { PrintButton } from '@/components/printing/print-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -230,14 +231,21 @@ export function ShiftDetailsModal({
                             </section>
                         </div>
                         <div className="flex flex-wrap justify-end gap-3 border-t px-5 py-4 sm:px-6">
-                            <Button variant="outline" asChild>
-                                <a href={`/cash-shifts/${details.id}/report`}>
-                                    <Printer aria-hidden="true" />
-                                    {details.status === 'open'
+                            <PrintButton
+                                variant="outline"
+                                marksCopies={false}
+                                url={`/cash-shifts/${details.id}/report`}
+                                title={
+                                    details.status === 'open'
                                         ? t('Shift report')
-                                        : t('Print Z-report')}
-                                </a>
-                            </Button>
+                                        : t('Z-report')
+                                }
+                            >
+                                <Printer aria-hidden="true" />
+                                {details.status === 'open'
+                                    ? t('Shift report')
+                                    : t('Print Z-report')}
+                            </PrintButton>
                             {details.status === 'open' && (
                                 <Button onClick={onCloseShift}>
                                     {t('Close cash')}

@@ -89,6 +89,29 @@ class BranchSetting extends Model
         return $this->paymentMethodOptions()[$method->value]['enabled'];
     }
 
+    /**
+     * The paper the browser draws and prints on.
+     *
+     * @return array<string, mixed>
+     */
+    public function paper(): array
+    {
+        return [
+            'size' => (string) $this->paper_width,
+            'width' => $this->paper_width,
+            'height' => null,
+            'margin' => 3,
+            'font_size' => 'm',
+            'font' => 'inter',
+            'show_logo' => $this->show_logo,
+            'logo_size' => 'm',
+            'show_vat' => $this->show_vat,
+            'bold_totals' => false,
+            'copies' => 1,
+            'auto_print' => false,
+        ];
+    }
+
     protected function auditSubject(): string
     {
         return 'Branch';

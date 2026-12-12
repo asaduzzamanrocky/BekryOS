@@ -73,6 +73,12 @@ class Sale extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<CashShift, $this> */
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(CashShift::class, 'shift_id');
+    }
+
     /** @return HasMany<SaleItem, $this> */
     public function items(): HasMany
     {

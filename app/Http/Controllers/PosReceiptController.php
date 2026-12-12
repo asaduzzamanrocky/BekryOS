@@ -3,27 +3,26 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
+use App\Services\PrintDocuments;
 use App\Services\TenantContext;
-use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PosReceiptController extends Controller
 {
-    public function show(TenantContext $context, string $uuid): View
+    /** A page of its own for links, or only the data for the receipt popup. */
+    public function show(Request $request, TenantContext $context, PrintDocuments $documents, string $uuid): Response|JsonResponse
     {
         $sale = Sale::query()
             ->whereIn('branch_id', $context->branchIds())
             ->where('uuid', $uuid)
-            ->with([
-                'branch.settings',
-                'tenant.settings',
-                'items' => fn ($query) => $query->orderBy('id'),
-                'payments',
-            ])
             ->firstOrFail();
+        $print = $documents->sale($sale);
 
-        return view('pos.receipt', [
-            'sale' => $sale,
-            'timezone' => $sale->branch->timezone,
-        ]);
+        return $request->expectsJson()
+            ? response()->json($print)
+            : Inertia::render('print', [...$print, 'back' => $request->user()->can('view-reports') ? '/sales' : '/pos']);
     }
 }

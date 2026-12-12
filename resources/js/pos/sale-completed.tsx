@@ -1,82 +1,75 @@
-import { CircleCheck } from 'lucide-react';
-import { Animation } from '@/components/animation';
+import { MessageSquare } from 'lucide-react';
+import { useState } from 'react';
 import { MoneyText } from '@/components/money-text';
+import { PrintDialog } from '@/components/printing/print-dialog';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { t } from '@/lib/i18n';
+import { SmsForm } from '@/pos/sms-form';
 import type { PosReceipt } from '@/pos/types';
 
+/** The receipt comes out of the printer. Give it a new `key` for each sale. */
 export function SaleCompleted({
     receipt,
+    open,
+    canSms,
     onClose,
 }: {
-    receipt: PosReceipt | null;
+    receipt: PosReceipt;
+    open: boolean;
+    canSms: boolean;
     onClose: () => void;
 }) {
+    const [texting, setTexting] = useState(false);
+
     return (
-        <Dialog
-            open={receipt !== null}
-            onOpenChange={(open) => !open && onClose()}
-        >
-            {receipt && (
-                <DialogContent
-                    className="rounded-2xl bg-card text-center sm:max-w-md"
-                    onCloseAutoFocus={(event) => {
-                        event.preventDefault();
-                        document.getElementById('pos-search')?.focus();
-                    }}
-                >
-                    <Animation
-                        name="success"
-                        loop={false}
-                        className="mx-auto size-28"
-                    >
-                        <CircleCheck className="size-16 text-emerald-600 dark:text-emerald-400" />
-                    </Animation>
-                    <DialogTitle className="text-xl">
-                        {t('Sale completed')}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {receipt.invoice_no} ·{' '}
-                        <MoneyText
-                            amountPaisa={receipt.total_paisa}
-                            currencyCode={receipt.currency_code}
-                        />
-                    </DialogDescription>
-                    {receipt.payment_method === 'cash' && (
-                        <div className="rounded-xl bg-muted p-4">
-                            <p className="text-sm font-medium">
-                                {t('Change due')}
-                            </p>
-                            <p className="text-3xl font-semibold">
-                                <MoneyText
-                                    amountPaisa={receipt.change_paisa}
-                                    currencyCode={receipt.currency_code}
-                                />
-                            </p>
-                        </div>
-                    )}
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                        <Button onClick={onClose} className="min-h-12 flex-1">
-                            {t('New sale')}
-                        </Button>
+        <PrintDialog
+            open={open}
+            fresh
+            title={t('Sale completed')}
+            url={`/pos/receipt/${receipt.uuid}`}
+            description={
+                <>
+                    {receipt.invoice_no} ·{' '}
+                    <MoneyText
+                        amountPaisa={receipt.total_paisa}
+                        currencyCode={receipt.currency_code}
+                    />
+                </>
+            }
+            onClose={onClose}
+            onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                document.getElementById('pos-search')?.focus();
+            }}
+            actions={
+                <>
+                    <Button onClick={onClose}>{t('New sale')}</Button>
+                    {canSms && !texting && (
                         <Button
                             variant="outline"
-                            asChild
-                            className="min-h-12 flex-1"
+                            onClick={() => setTexting(true)}
                         >
-                            <a href={`/pos/receipt/${receipt.uuid}`}>
-                                {t('View / print receipt')}
-                            </a>
+                            <MessageSquare aria-hidden="true" />
+                            {t('Send SMS')}
                         </Button>
-                    </div>
-                </DialogContent>
+                    )}
+                </>
+            }
+        >
+            {receipt.payment_method === 'cash' && (
+                <p className="flex items-baseline justify-between gap-4">
+                    <span className="font-medium">{t('Change due')}</span>
+                    <span className="text-2xl font-semibold">
+                        <MoneyText
+                            amountPaisa={receipt.change_paisa}
+                            currencyCode={receipt.currency_code}
+                        />
+                    </span>
+                </p>
             )}
-        </Dialog>
+            {texting && (
+                <SmsForm uuid={receipt.uuid} onSent={() => setTexting(false)} />
+            )}
+        </PrintDialog>
     );
 }

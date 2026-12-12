@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/empty-state';
 import { MoneyText } from '@/components/money-text';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { PrintButton } from '@/components/printing/print-button';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -147,17 +148,17 @@ export default function SalesIndex({ branchName, currencyCode, sales }: Props) {
                                                     />
                                                 </td>
                                                 <td className="px-5 py-4 text-right">
-                                                    <Button
+                                                    <PrintButton
                                                         variant="outline"
                                                         size="sm"
-                                                        asChild
+                                                        url={`/pos/receipt/${sale.uuid}`}
+                                                        title={sale.invoice_no}
+                                                        description={
+                                                            sale.sold_at
+                                                        }
                                                     >
-                                                        <a
-                                                            href={`/pos/receipt/${sale.uuid}`}
-                                                        >
-                                                            {t('View receipt')}
-                                                        </a>
-                                                    </Button>
+                                                        {t('View receipt')}
+                                                    </PrintButton>
                                                 </td>
                                             </tr>
                                         ))}

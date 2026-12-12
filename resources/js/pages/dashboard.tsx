@@ -3,6 +3,7 @@ import { ChartNoAxesCombined, Package, ReceiptText } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { MoneyText } from '@/components/money-text';
 import { PageHeader } from '@/components/page-header';
+import { PrintButton } from '@/components/printing/print-button';
 import { StatCard } from '@/components/stat-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
@@ -212,12 +213,15 @@ export default function Dashboard({
                                         className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                                     >
                                         <div>
-                                            <a
-                                                href={`/pos/receipt/${sale.uuid}`}
-                                                className="font-medium underline-offset-4 hover:underline"
+                                            <PrintButton
+                                                variant="link"
+                                                className="h-auto p-0 text-base text-foreground"
+                                                url={`/pos/receipt/${sale.uuid}`}
+                                                title={sale.invoice_no}
+                                                description={sale.sold_at}
                                             >
                                                 {sale.invoice_no}
-                                            </a>
+                                            </PrintButton>
                                             <p className="text-sm text-muted-foreground">
                                                 {sale.sold_at} ·{' '}
                                                 {sale.items_count === 1
