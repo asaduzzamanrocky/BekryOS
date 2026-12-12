@@ -38,4 +38,9 @@ class TenantContext
     {
         return $this->branch;
     }
+
+    public function branchOrFail(): Branch
+    {
+        return $this->branch ?? throw new LogicException('Branch context is required.');
+    }
 }
