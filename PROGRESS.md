@@ -1,5 +1,20 @@
 # BakeryOS phases 1–7
 
+## Latest build specification
+
+| Part | Status | Verified |
+| --- | --- | --- |
+| 1. Sidebar menus | In progress | Grouped sidebar structure added; links and permissions need final wiring as modules are implemented. |
+| 2. Accounting | Not started | Not implemented. |
+| 3. Delivery workflow | Existing settings only | Courier settings exist; POS order workflow and COD settlement are not implemented. |
+| 4. Production, batches & expiry | Not started | No stock ledger or production batch models exist. |
+| 5. Daily stock | Not started | Not implemented. |
+| 6. POS printing | Complete/Pending verification | Phase 1 print popup exists; final animation and browser-print behavior need verification. |
+| 7. Payment methods | Existing settings only | Branch switches exist, but custom methods, QR, TrxID, fees and account posting are not implemented. |
+| 8. POS SMS | Partial | Existing SMS settings and receipt re-send exist; checkout toggle/status fields are incomplete. |
+| 9. Bento dashboard | Existing, needs redesign | Current dashboard is the original card layout. |
+| 10. Full tests/build/report | In progress | Focused tests pass; full suite and final report remain. |
+
 Last recorded commit: `959fdf8` (`feat: audit log, pos shortcuts and final polish`)
 
 | Phase | Status | Verified vs. written |

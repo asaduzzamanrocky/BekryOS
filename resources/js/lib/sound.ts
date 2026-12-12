@@ -21,6 +21,7 @@ export function useSound(): SoundSettings {
             return () => listeners.delete(listener);
         },
         () => settings,
+        () => settings,
     );
 }
 
